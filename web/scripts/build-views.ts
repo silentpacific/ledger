@@ -35,10 +35,16 @@ async function totals(): Promise<Record<string, number> | undefined> {
 async function allSites(): Promise<Site[]> {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
   if (!url || !key) return getSites();
-  const res = await fetch(`${url}/rest/v1/domains?select=domain&scan_enabled=is.true&opted_out=not.is.true&order=domain&limit=100000`,
-    { headers: { apikey: key, Authorization: `Bearer ${key}` } });
-  if (!res.ok) throw new Error(`domains: ${res.status} ${await res.text()}`);
-  const domains = ((await res.json()) as { domain: string }[]).map((r) => r.domain);
+  // the database API returns at most 1,000 rows per request, so read the list a page at a time
+  const domains: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const res = await fetch(`${url}/rest/v1/domains?select=domain&scan_enabled=is.true&opted_out=not.is.true&order=domain&offset=${from}&limit=1000`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    if (!res.ok) throw new Error(`domains: ${res.status} ${await res.text()}`);
+    const page = ((await res.json()) as { domain: string }[]).map((r) => r.domain);
+    domains.push(...page);
+    if (page.length < 1000) break;
+  }
   const chunks: string[][] = [];
   for (let i = 0; i < domains.length; i += 10) chunks.push(domains.slice(i, i + 10));
   const out: Site[][] = new Array(chunks.length);
