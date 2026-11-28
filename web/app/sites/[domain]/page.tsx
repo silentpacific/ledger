@@ -12,6 +12,7 @@ import { BRAND } from "@/lib/brand";
 import { pageSchema, storeSchema } from "@/lib/schema";
 import { industryPlates } from "@/lib/iso";
 import { ACCENT } from "@/lib/accent";
+import { bnplNames, storeLine } from "@/lib/storeLine";
 import "../../home.css";
 
 export const revalidate = 3600;
@@ -40,24 +41,6 @@ export async function generateMetadata({ params }: { params: Promise<{ domain: s
 const YEAR_START = (y: number) => Date.UTC(y, 0, 1);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-
-/** Buy now, pay later providers as shown on the page (Afterpay, not afterpay). */
-const bnplNames = (s: Parameters<typeof num>[0]) => (list(s, "payments.bnpl_providers").length ? show(s, "payments.bnpl_providers").split(/,\s*/) : []);
-
-/** The store's key policies in one sentence, written from its own facts. */
-function headline(s: Parameters<typeof num>[0]): string {
-  const ret = num(s, "policies.returns.period_days"), fs = num(s, "shipping.free_shipping_threshold");
-  const fee = num(s, "shipping.standard_shipping_cost"), bnpl = bnplNames(s);
-  const parts = [
-    ret !== undefined && `${ret}-day returns`,
-    fs !== undefined && (fs === 0 ? "free shipping on every order" : `free shipping over ${money(fs)}`),
-    fee !== undefined && fee > 0 && `${money(fee)} standard delivery`,
-    fact(s, "payments.bnpl_providers") && (bnpl.length ? `${and(bnpl)} at checkout` : "no buy now, pay later"),
-  ].filter(Boolean) as string[];
-  if (!parts.length) return "We haven't found this store's key policies yet. They'll appear here once a scan reads them.";
-  const t = parts.join(", ");
-  return t[0].toUpperCase() + t.slice(1) + ".";
-}
 
 export default async function SitePage({ params }: { params: Promise<{ domain: string }> }) {
   const { domain } = await params;
@@ -115,7 +98,7 @@ export default async function SitePage({ params }: { params: Promise<{ domain: s
               <p style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: acc.ink }}>{ind} store</p>
               <h1 style={{ margin: 0, fontSize: "clamp(36px, 4vw, 52px)", lineHeight: 1.04, letterSpacing: "-1.8px", fontWeight: 800, overflowWrap: "anywhere" }}>{name}</h1>
               <div className="i-rule" style={{ background: acc.line }} />
-              <p className="i-stand" style={{ marginTop: 22 }}>{headline(s)}</p>
+              <p className="i-stand" style={{ marginTop: 22 }}>{storeLine(s)}</p>
               <div className="st-tags">
                 <a href={s.homepage_url || `https://${s.domain}`} rel="nofollow noopener" target="_blank">{s.domain}</a>
                 {platform && <span>{String(platform)}</span>}

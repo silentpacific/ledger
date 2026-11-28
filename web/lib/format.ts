@@ -226,6 +226,17 @@ Object.assign(KEY_LABEL, {
 const amount = (v: any) => (v && typeof v === "object" && typeof v.amount === "number" ? v.amount : typeof v === "number" ? v : undefined);
 const IMPORTANT = /free_shipping_threshold|standard_shipping_cost|period_days|bnpl_providers|loyalty\.program|change_of_mind|free_returns|technologies|platform|store_count|joining_fee|welcome_offer/;
 
+/** A change's before and after values as short display text (for the "was → now" chips). */
+export function changeValues(c: Change): { from?: string; to?: string } {
+  const show = (v: any, status: string | null) => {
+    if (status && status !== "observed") return "Not shown";
+    if (Array.isArray(v)) return v.length ? v.map((x) => label(String(x))).join(", ") : "None";
+    if (c.key.endsWith("period_days") && amount(v) !== undefined) return `${amount(v)} days`;
+    const t = fmt(v);
+    return t.length > 40 ? t.slice(0, 38) + "…" : t;
+  };
+  return { from: show(c.from, c.from_status), to: show(c.to, c.to_status) };
+}
 export function describeChange(c: Change): { text: string; significance: "High" | "Medium" | "Low" } {
   const what = KEY_LABEL[c.key] || c.key.split(".").pop()!.replace(/_/g, " ");
   const sig = IMPORTANT.test(c.key) ? "High" : /policies|shipping|payments|loyalty/.test(c.key) ? "Medium" : "Low";
