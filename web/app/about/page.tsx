@@ -38,7 +38,7 @@ export default function About() {
             <li><strong style={{ color: "var(--ink)" }}>Payment, app and platform providers</strong> looking for stores that use, or have just dropped, a product like theirs.</li>
           </ul>
           <h2>How we work</h2>
-          <p>We read public pages only, follow each site's robots.txt, identify our crawler, and stop tracking any site whose owner asks. The full rules are on the <Link href="/methodology">methodology page</Link>.</p>
+          <p>We read public pages only, follow each site's robots.txt, identify our crawler, and stop tracking any site whose owner asks. Site owners can <Link href="/opt-out">opt out</Link> at any time.</p>
         </div>
         <div className="card" style={{ marginTop: 40, background: "var(--dark)", color: "#F6F5F1", padding: 28, display: "flex", flexWrap: "wrap", gap: 24, justifyContent: "space-between", alignItems: "center", border: 0 }}>
           <div style={{ flex: "1 1 300px" }}>

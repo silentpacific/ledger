@@ -250,6 +250,15 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   baseline reads; the site counts only confirmed post-baseline changes.
   Page data (29 Nov): web_sites timed out at ~1,500 stores, so build-views.ts lists domains (paged, 1,000 rows a request) and fetches
   stores 10 at a time via web_sites_in. If stores grow a lot more, page getPromotions/getChanges the same way.
+- Methodology page removed 29 Nov 2026 (Rahul: how we collect and check facts is private IP; don't publish method details
+  such as two AI reads, quote checks or model names on the site). /methodology redirects to /about; opt-out, privacy and
+  terms have their own pages (/opt-out, /privacy, /terms). Contact: hello@sentientlogs.com, Adelaide, ABN 35 340 346 478.
+  Rahul wants to send marketing emails to people who give their email: forms need an unticked opt-in box and the consent
+  stored (needs a schema change, awaiting approval); the privacy page says so.
+  Forms (29 Nov): contact + opt-out save to contact_messages, then email via Resend (app/api/contact/route.ts) when the
+  Vercel settings RESEND_API_KEY and CONTACT_TO are set (CONTACT_TO = Rahul's forms inbox, kept out of this public repo;
+  sender forms@sentientlogs.com needs the domain verified in Resend). Every "Suggest a site" submission is saved in
+  site_suggestions with its outcome (db/011).
 - Homepage v2 "Questions" (FAQ) section: keep for now; Rahul will most likely ask to remove it before launch (28 Nov).
 - Waiting on Rahul: privacy policy, terms, opt-out response time, a crawler contact email on sentientlogs.com
   (CRAWLER_CONTACT; not his personal one), a logo, lawyer review. (No founder story.)

@@ -13,10 +13,9 @@ export const INSIGHTS: [string, string, string][] = [
 ];
 export const COMPANY: [string, string, string][] = [
   ["/about", "About us", "Who we are and what we track"],
-  ["/methodology", "Methodology", "How we collect and check facts"],
   ["/contact", "Contact us", "Questions, corrections and opt-outs"],
 ];
 export const LEGAL: [string, string][] = [
-  ["/methodology#privacy", "Privacy policy"], ["/methodology#terms", "Terms of use"],
-  ["/methodology#opt-out", "Opt out of tracking"], ["/contact?topic=wrong-fact", "Report a wrong fact"],
+  ["/privacy", "Privacy policy"], ["/terms", "Terms of use"],
+  ["/opt-out", "Opt out of tracking"], ["/contact?topic=wrong-fact", "Report a wrong fact"],
 ];
