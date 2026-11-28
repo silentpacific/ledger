@@ -234,7 +234,7 @@
 .ov .card.stat { display: flex; flex-direction: column; }
 .ov .chip { border-radius: 999px; border-color: #CBD5E1; font-weight: 600; font-size: 14px; }
 .ov .chip.on { background: #0F172A; border-color: #0F172A; color: #FFFFFF; }
-.ov a { color: #0F172A; } .ov a:hover { color: #0F172A; }
+.ov main a { color: #0F172A; } .ov main a:hover { color: #0F172A; }
 .ov .card .kv { border-bottom: 1px dotted #E2E8F0; }
 .ov .grid { gap: 20px; }
 @media (max-width: 1023px) { .ov main.wrap.page { padding: 32px 24px 64px; } .ov .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov .g2 { grid-template-columns: 1fr; } }
@@ -296,4 +296,28 @@
   .st-track { margin: 30px 14px 10px; }
   .st-feed li { grid-template-columns: 1fr; gap: 4px; text-align: center; } .st-feed em { justify-self: center; }
   .st-ready-grid { grid-template-columns: 1fr; } .st-ready-grid a { justify-content: flex-start; text-align: left; }
+}
+
+/* links keep readable colours on hover: white text on dark buttons and bands, yellow for plain links on dark bands */
+.h .h-btn:hover, .ov main .h-btn, .ov main .h-btn:hover { color: #FFFFFF; }
+.h-break a:hover, .ov-dark a:hover, .h-dark a:hover { color: #FACC15; }
+.h .st-ready-grid a, .h .st-ready-grid a:hover { color: #FFFFFF; text-decoration: none; }
+
+/* filters on redesigned pages: industries as centred pills, then the dropdowns in one tidy bar */
+.h .filters { text-align: center; }
+.h .ftabs { justify-content: center; flex-wrap: wrap; gap: 8px; border-bottom: 0; overflow: visible; }
+.h .ftabs a { padding: 8px 16px; margin: 0; border: 1px solid #CBD5E1; border-radius: 999px; background: #FFFFFF; font-size: 15px; color: #334155; }
+.h .ftabs a:hover { border-color: #0F172A; color: #0F172A; }
+.h .ftabs a[aria-current="page"] { background: #0F172A; border-color: #0F172A; color: #FFFFFF; }
+.h .ftabs a[aria-current="page"] .n { color: #CBD5E1; }
+.h .fsub { justify-content: center; align-items: flex-end; gap: 14px 18px; margin: 20px auto 0; padding: 18px 22px; max-width: 980px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 16px; }
+.h .fsel { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13px; font-weight: 600; color: #475569; }
+.h .fsel select { height: 42px; border: 1px solid #CBD5E1; border-radius: 10px; padding: 0 12px; cursor: pointer; }
+.h .fsel select:hover { border-color: #0F172A; }
+.h .fsub > a { align-self: center; font-size: 14px; font-weight: 600; }
+@media (max-width: 767px) {
+  .h .ftabs a { padding: 7px 13px; font-size: 14px; }
+  .h .fsub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px; }
+  .h .fsub > a { grid-column: 1 / -1; }
+  .h .fsel { width: 100%; } .h .fsel select { width: 100% !important; }
 }
