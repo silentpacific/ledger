@@ -3,13 +3,13 @@
 import type { Change, Promo, Site } from "./data";
 import { filterSites, industryOf, promotionsFor } from "./data";
 import {
-  PROMO_TYPES, dateAU, describeChange, facets, isDiscount, label, list, maxPct, median, money, num, show, siteName, slug, val, WALLETS, facetHref,
+  PROMO_TYPES, dateAU, describeChange, changeValues, facets, isDiscount, label, list, maxPct, median, money, num, show, siteName, slug, val, WALLETS, facetHref,
 } from "./format";
 import { INDUSTRIES, industryName } from "./industries";
 import { COVERAGE, groupStats } from "./stats";
 import { PLUMBING, TECH_ORDER, techCategory } from "./tech";
 
-export type FeedItem = { at: string; tag: string; site: string; domain: string; i: string; ind: string; text: string; when: string; sig: string };
+export type FeedItem = { at: string; tag: string; site: string; domain: string; i: string; ind: string; text: string; when: string; sig: string; from?: string; to?: string; offer?: boolean };
 export type Card = { domain: string; name: string; industry: string; checked: string; rows: [string, string | null][]; peers: string[] };
 /** One line of a stores table (sites list, industry page, list pages). */
 export type StoreRow = {
@@ -97,10 +97,10 @@ function feedItems(subset: Site[], promosAll: Promo[], changes: Change[]): FeedI
   for (const c of changes.filter((c) => c.confirmed)) {
     const s = byDomain.get(c.domain);
     if (!s) continue;
-    const d = describeChange(c);
+    const d = describeChange(c), v = changeValues(c);
     const cat = c.category.replace(/_/g, " ");
     items.push({ at: c.at, tag: cat.charAt(0).toUpperCase() + cat.slice(1), site: siteName(c.domain), domain: c.domain, i: industryOf(s), ind: industryName(industryOf(s)),
-      text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Changed between scans · confirmed ${short(c.at)}`, sig: d.significance });
+      text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Changed between scans · confirmed ${short(c.at)}`, sig: d.significance, from: v.from, to: v.to });
   }
   const best = new Map<string, Promo>();
   promos.filter((p) => p.live && isDiscount(p) && Date.now() - new Date(p.last_seen).getTime() < 7 * DAY)
@@ -111,7 +111,7 @@ function feedItems(subset: Site[], promosAll: Promo[], changes: Change[]): FeedI
     const offer = `${p.name}${p.discount && !p.name.toLowerCase().includes(p.discount.toLowerCase().slice(0, 12)) ? `: ${p.discount}` : ""}`;
     items.push({ at: p.first_seen, tag: isNew ? "Offer first seen this week" : "Offer running", site: siteName(p.domain), domain: p.domain, i: industryOf(s), ind: industryName(industryOf(s)),
       text: offer, when: `First seen ${short(p.first_seen)} · last confirmed ${short(p.last_seen)}${p.ends ? ` · ends ${short(p.ends)}` : ""}`,
-      sig: maxPct(p) >= 30 ? "High" : "Medium" });
+      sig: maxPct(p) >= 30 ? "High" : "Medium", offer: true });
   }
   return items;
 }
@@ -176,7 +176,14 @@ function home(all: Site[], promosAll: Promo[], changes: Change[], cs: Map<string
 function feed(all: Site[], promosAll: Promo[], changes: Change[], scope: string) {
   const items = feedItems(scoped(all, scope), promosAll, changes).sort((a, b) => (a.at < b.at ? 1 : -1));
   const stores = new Map(items.map((i) => [i.domain, i.site]));
-  return { items: items.slice(0, FEED_MAX), total: items.length,
+  // the What changed page's headline numbers (29 Nov 2026 redesign): store changes only, offers counted apart
+  const ch = items.filter((i) => !i.offer);
+  const cats = new Map<string, number>();
+  ch.forEach((i) => cats.set(i.tag, (cats.get(i.tag) || 0) + 1));
+  const summary = { changes: ch.length, stores: new Set(ch.map((i) => i.domain)).size, key: ch.filter((i) => i.sig === "High").length,
+    offers: items.length - ch.length, byCat: [...cats.entries()].sort((a, b) => b[1] - a[1]),
+    keys: ch.filter((i) => i.sig === "High").slice(0, 3) };
+  return { items: items.slice(0, FEED_MAX), total: items.length, summary,
     stores: [...stores.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([domain, name]) => ({ domain, name })) };
 }
 

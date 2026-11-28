@@ -242,6 +242,14 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   overview pages: Industries (scorecard from views.overview), Payments/Tech/Platforms/Policies via components/FacetOverview
   (views matrix:<kind>), Promotions and Benchmarks with a heat-map/headline; one dark grey band per page (.h-break / .ov-dark).
   Greyed-out Export buttons say "Coming early 2027" (components/ComingSoon). Previews that need new page data: run views.yml on the branch.
+  Released 29 Nov: Stores list + store pages (industry plate header, lib/storeLine.ts sentence, comparison with industry medians,
+  the record with highlighted quotes, change history on the dark band); What changed (/changes: feed summary from views feed:<scope>.summary,
+  before -> after values via format.changeValues, "Key facts only" ?key=1); Compare (store cards with lines best, "where they differ most",
+  median column when all stores share an industry, ?diff=1); Pricing (Free / Premium / Pro, prices "To be announced", no email signup
+  until there's storage and a privacy policy). Table rows shade on hover (globals.css). "1,236 changes" in change_events includes the
+  baseline reads; the site counts only confirmed post-baseline changes.
+  Page data (29 Nov): web_sites timed out at ~1,500 stores, so build-views.ts lists domains (paged, 1,000 rows a request) and fetches
+  stores 10 at a time via web_sites_in. If stores grow a lot more, page getPromotions/getChanges the same way.
 - Homepage v2 "Questions" (FAQ) section: keep for now; Rahul will most likely ask to remove it before launch (28 Nov).
 - Waiting on Rahul: privacy policy, terms, opt-out response time, a crawler contact email on sentientlogs.com
   (CRAWLER_CONTACT; not his personal one), a logo, lawyer review. (No founder story.)
