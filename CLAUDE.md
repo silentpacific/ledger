@@ -314,7 +314,12 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   BuiltWith lists (US$295/month, check their licence: we're partly a competitor) only after; Cloudflare verified-bots
   application for SentientLogsBot (needs CRAWLER_CONTACT, Web Bot Auth signing) to read Cloudflare-protected stores;
   Firecrawl (resets 23 Dec) would add ~45 known stores plus an uncounted share of skipped JS/blocked homepages.
-- Credit: Anthropic balance ~US$3 on 30 Nov morning before the Cyber Monday scan (scheduled runs cap at US$4); Rahul to top up.
+- Credit: Rahul topped up US$5 on 30 Nov (~US$8 before the Cyber Monday scan; scheduled runs cap at US$4).
+- Batch budget (30 Nov): estimates now price output at 35% of max_tokens (batch.OUTPUT_SHARE; was 100%, ~2x real spend), and a
+  round over budget sends the sites that fit, in order, instead of stopping the run (exit 3 still emails).
+- Database size 30 Nov: 222 MB of the free 500 MB (observations 84 MB, scans 42 MB, products 34 MB). Watch growth after
+  each weekly scan; options when near the cap: store only changed observations, trim old raw payloads, Supabase Pro.
+- Next economy step: weekly promotion reads (homepage + promo pages) have no unchanged-page reuse yet.
 - Later: country rules before going global (EU database right, privacy laws, currencies), refine the cost index
   labour estimates after a few weeks, update the spec doc with 27 Nov decisions (batch mode, unchanged pages,
   cost index, missing-facts check, schedule, Firecrawl mode, JS rendering, help centres), segments via an
