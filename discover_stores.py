@@ -254,6 +254,7 @@ def main() -> int:
     ap.add_argument("--chunks", type=int, default=8)
     ap.add_argument("--per-industry", type=int, default=110)
     ap.add_argument("--max-check", type=int, default=6000)
+    ap.add_argument("--skip", type=int, default=0, help="start this far into the (fixed-order) Common Crawl list, past sites earlier runs already checked")
     ap.add_argument("--review-limit", type=int, default=0)
     ap.add_argument("--source", choices=["tranco", "commoncrawl"], default="commoncrawl")
     ap.add_argument("--dry-run", action="store_true")
@@ -268,6 +269,9 @@ def main() -> int:
     HAVE.update(have)
     NAMES.update(existing_names())
     src = tranco_au() if a.source == "tranco" else cc_au(a.max_check + len(have))
+    if a.skip:  # the list comes in the same order every run: go past the part earlier runs already checked
+        print(f"Skipping the first {a.skip} sites in the list (checked by earlier runs)", flush=True)
+        src = src[a.skip:]
     cands = [d for d in src if d not in have][: a.max_check]
     print(f"{len(cands)} .au candidates not yet tracked", flush=True)
     found: list[dict] = []

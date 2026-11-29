@@ -94,6 +94,8 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   runs continue in the same order). Repeats skipped: tracked domains, the address a site redirects to, and the same
   store name (og:site_name / title) as a tracked store. JavaScript-only homepages (<400 chars text) skipped while
   Firecrawl is out. Test yield: ~1 in 8 checked sites qualifies.
+  The list comes in the same order every run, so pass --skip (workflow input skip) to go past sites earlier runs
+  checked: run 46149955487 (28 Nov) checked the first 12,000 (901 found); 29 Nov run starts at skip=12000.
 - Quality rule for new stores (Rahul, 27 Nov 2026, quality_gate.py, run at the start of every "page data"
   workflow): a store created from QUALITY_SINCE (2026-11-27T13:00Z) with a finished scan stays on the site only if it
   has at least 2 of the 4 key facts (returns window, change of mind, free-shipping minimum, delivery fee); otherwise
