@@ -51,7 +51,7 @@ export default async function Home() {
   const ex = h ? [...h.bins].sort((a, b) => b[1] - a[1]).slice(0, 3).map((b) => b[0]).sort((a, b) => a - b) : [];
   const faqs: [string, string][] = [
               ["What is SentientLogs?", `A record of how Australian online stores sell: returns, shipping, payments, promotions and tech, read from each store's own pages and dated. It covers ${v.total} stores across ${v.industries} industries.`],
-              ["Where does the data come from, and how do you know it's right?", "From each store's public pages. A fact counts only when two separate reads agree and the exact sentence is on the page, and every fact links to that quote."],
+              ["Where does the data come from, and how do you know it's right?", "From each store's own public pages. Every fact shows the sentence it came from and the date we read it."],
               ["How often is it updated?", "Promotions, products and content every week; policies, shipping, payments and tech on the 1st of each month. Every fact shows the date it was read."],
               ["Which stores do you track? Can I suggest one?", `${v.total} Australian online stores across ${v.industries} industries. Use the suggest-a-store box at the bottom of any page; we add stores whose terms allow it.`],
               ["Do you show sales, traffic or revenue?", "No. Only what a shopper can see on the store's own site. We don't estimate private numbers."],

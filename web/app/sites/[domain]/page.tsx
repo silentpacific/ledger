@@ -198,7 +198,7 @@ export default async function SitePage({ params }: { params: Promise<{ domain: s
                 return (
                   <li key={i}>
                     <time>{dateAU(c.at)}</time>
-                    <div><p>{name} {d.text}</p><span>{c.category.replace(/_/g, " ")} · {c.confirmed ? "confirmed on the next scan" : "waiting for the next scan to confirm"}</span></div>
+                    <div><p>{name} {d.text}</p><span>{c.category.replace(/_/g, " ")}</span></div>
                     {d.significance === "High" && <em>Key fact</em>}
                   </li>
                 );

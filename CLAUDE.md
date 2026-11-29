@@ -251,7 +251,7 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   Page data (29 Nov): web_sites timed out at ~1,500 stores, so build-views.ts lists domains (paged, 1,000 rows a request) and fetches
   stores 10 at a time via web_sites_in. If stores grow a lot more, page getPromotions/getChanges the same way.
 - Methodology page removed 29 Nov 2026 (Rahul: how we collect and check facts is private IP; don't publish method details
-  such as two AI reads, quote checks or model names on the site). /methodology redirects to /about; opt-out, privacy and
+  such as two AI reads, quote checks, "confirmed on the next scan" or model names anywhere on the site, 29 Nov). /methodology redirects to /about; opt-out, privacy and
   terms have their own pages (/opt-out, /privacy, /terms). Contact: hello@sentientlogs.com, Adelaide, ABN 35 340 346 478.
   Marketing emails (approved 29 Nov): the contact form has an unticked opt-in box; contact_messages.marketing_consent +
   consent_at record it (db/012), and the form email shows it. Any future form that collects an email needs the same box.

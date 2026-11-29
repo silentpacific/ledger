@@ -64,7 +64,7 @@ export default async function Changes({ searchParams }: { searchParams: Promise<
           <p className="i-stand" style={{ marginTop: 18 }}>{sm.changes
             ? `${plural(sm.changes, "confirmed change", "confirmed changes")} at ${plural(sm.stores, "store", "stores")} in the last 60 days.${topCat ? ` ${topCat} changed most.` : ""}`
             : "No confirmed changes in the last 60 days yet. They appear after the weekly scans."}</p>
-          <p className="h-lede">A change shows here only after a second scan confirms it, with what the store said before and what it says now. Filter by industry or kind of change, or open a store for its full history.</p>
+          <p className="h-lede">Each change shows what the store said before and what it says now. Filter by industry or kind of change, or open a store for its full history.</p>
         </section>
 
         <section className="h-col" style={{ paddingBottom: 56 }}>

@@ -23,7 +23,7 @@ export default function ContactForm({ kind = "contact", topic }: { kind?: "conta
       {kind === "opt_out" ? "Thanks. We've received your opt-out request and will confirm by email once your site is removed." : "Thanks, your message is on its way. We read every one."}
     </div>;
   }
-  const initialTopic = topic === "wrong-fact" ? "A fact looks wrong" : TOPICS[0];
+  const initialTopic = topic === "wrong-fact" ? "A fact looks wrong" : topic === "early-access" ? "Early access / pricing" : TOPICS[0];
   return (
     <form onSubmit={submit} className="card grid g2" style={{ padding: 28, gap: 16, fontSize: 14 }}>
       <input name="hp" tabIndex={-1} autoComplete="off" className="sr" aria-hidden="true" />

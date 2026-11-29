@@ -100,7 +100,7 @@ function feedItems(subset: Site[], promosAll: Promo[], changes: Change[]): FeedI
     const d = describeChange(c), v = changeValues(c);
     const cat = c.category.replace(/_/g, " ");
     items.push({ at: c.at, tag: cat.charAt(0).toUpperCase() + cat.slice(1), site: siteName(c.domain), domain: c.domain, i: industryOf(s), ind: industryName(industryOf(s)),
-      text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Changed between scans · confirmed ${short(c.at)}`, sig: d.significance, from: v.from, to: v.to });
+      text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Changed · seen ${short(c.at)}`, sig: d.significance, from: v.from, to: v.to });
   }
   const best = new Map<string, Promo>();
   promos.filter((p) => p.live && isDiscount(p) && Date.now() - new Date(p.last_seen).getTime() < 7 * DAY)
