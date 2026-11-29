@@ -86,10 +86,17 @@ async function main() {
   if (dry) { const fs = await import("node:fs"); fs.writeFileSync(process.env.VIEWS_OUT || "/tmp/views.json", JSON.stringify({ index, views })); return; }
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
   if (!url || !key) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_KEY are needed to publish");
-  const res = await fetch(`${url}/rest/v1/rpc/publish_web_data`, {
-    method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_index: index, p_views: views }),
-  });
+  // Publishing replaces every page row in one call; while scans are writing it sometimes hits the statement timeout, so retry.
+  const body = JSON.stringify({ p_index: index, p_views: views });
+  let res: Response;
+  for (let attempt = 1; ; attempt++) {
+    res = await fetch(`${url}/rest/v1/rpc/publish_web_data`, {
+      method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body,
+    });
+    if (res.ok || attempt >= 4 || res.status < 500) break;
+    console.log(`publish attempt ${attempt} failed (${res.status} ${(await res.text()).slice(0, 120)}); retrying`);
+    await new Promise((r) => setTimeout(r, 15000 * attempt));
+  }
   if (!res.ok) throw new Error(`publish failed: ${res.status} ${await res.text()}`);
   console.log("published", await res.json(), `in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }
