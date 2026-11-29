@@ -31,7 +31,7 @@ export default function Scene({ f }: { f: SceneFacts }) {
             <HeroLookup />
             <div className="s-trust" style={{ display: "flex", flexWrap: "wrap", gap: "8px 22px", marginTop: 20, fontSize: 14, color: "#475569" }}>
               <span>✓ Free to browse</span><span>✓ Every fact quoted and dated</span><span>✓ Updated weekly</span></div>
-            <p className="s-hint" style={{ margin: "56px 0 0", fontSize: 13, fontWeight: 600, color: "#94A3B8" }}><span className="s-hint-d">Scroll over the phone to look inside the store →</span><span className="s-hint-m">Swipe up on the phone to look inside the store ↓</span></p>
+            <p className="s-hint" style={{ margin: "56px 0 0", fontSize: 13, fontWeight: 600, color: "#94A3B8" }}><span className="s-hint-d">Scroll over the phone to look inside a store →</span><span className="s-hint-m">Swipe up on the phone to look inside a store ↓</span></p>
           </div>
 
           <div className="s-texts">
@@ -67,7 +67,7 @@ export default function Scene({ f }: { f: SceneFacts }) {
             ))}
           </svg>
 
-          <div className="s-scroller" tabIndex={0} aria-label="Scroll here to look inside the store, layer by layer"><div style={{ height: 5400 }} /></div>
+          <div className="s-scroller" tabIndex={0} aria-label="Scroll here to look inside a store, layer by layer"><div style={{ height: 5400 }} /></div>
           <div className="s-fo s-fo0" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
             <div className="s-ph">
               <div className="s-glow"><div className="s-breathe" style={{ width: "100%", height: "100%", borderRadius: 54, boxShadow: "0 0 0 1px rgba(253,224,71,.55),0 0 42px 6px rgba(250,204,21,.38),0 0 110px 24px rgba(253,230,138,.30)" }} /></div>

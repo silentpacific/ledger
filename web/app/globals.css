@@ -260,3 +260,10 @@ table.t td:first-child, table.t th:first-child { text-align: left !important; }
 table.t tbody tr td { transition: box-shadow .12s ease; }
 table.t tbody tr:hover td { box-shadow: inset 0 0 0 999px rgba(15, 23, 42, .045); }
 @media (hover: none) { table.t tbody tr:hover td { box-shadow: none; } }
+/* header search: live results as you type (29 Nov 2026) */
+.hs-list { position: absolute; z-index: 60; top: 46px; left: 0; right: 0; min-width: 300px; margin: 0; padding: 6px; list-style: none; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.14); max-height: 420px; overflow-y: auto; text-align: left; }
+.hs-list li { display: flex; align-items: baseline; gap: 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.hs-list li[aria-selected="true"] { background: #F1F5F9; }
+.hs-name { flex: 1 1 auto; min-width: 0; font-weight: 600; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hs-tag { flex: 0 0 auto; font-size: 12px; color: #64748B; }
+.hs-list li.hs-all { color: #475569; border-top: 1px solid #F1F5F9; margin-top: 4px; }
