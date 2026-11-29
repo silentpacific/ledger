@@ -32,7 +32,7 @@ async function totals(): Promise<Record<string, number> | undefined> {
 /** Every live store with its facts. web_sites returns all of them in one database call, which ran past the
  * database's time limit at ~1,500 stores (28 Nov 2026), so with the service key we list the stores first and
  * fetch them 10 at a time (web_sites_in), 8 calls side by side. Local fixture builds still use web_sites. */
-async function allSites(): Promise<Site[]> {
+async function allSites(): Promise<{ sites: Site[]; domains: string[] }> {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
   if (!url || !key) return getSites();
   // the database API returns at most 1,000 rows per request, so read the list a page at a time
@@ -45,29 +45,39 @@ async function allSites(): Promise<Site[]> {
     domains.push(...page);
     if (page.length < 1000) break;
   }
+  const sites = (await inChunks(domains, 10, getSitesIn)).flat();
+  rememberNames(sites);
+  return { sites, domains };
+}
+
+// Runs fn over the list in chunks with 8 workers and retries, so no single database call gets big enough to time out.
+async function inChunks<T>(list: string[], size: number, fn: (chunk: string[]) => Promise<T[]>): Promise<T[]> {
   const chunks: string[][] = [];
-  for (let i = 0; i < domains.length; i += 10) chunks.push(domains.slice(i, i + 10));
-  const out: Site[][] = new Array(chunks.length);
+  for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
+  const out: T[][] = new Array(chunks.length);
   let next = 0;
   const worker = async () => {
     while (next < chunks.length) {
       const i = next++;
       for (let attempt = 1; ; attempt++) {
-        try { out[i] = await getSitesIn(chunks[i]); break; }
+        try { out[i] = await fn(chunks[i]); break; }
         catch (e) { if (attempt >= 4) throw e; await new Promise((r) => setTimeout(r, 1500 * attempt)); }
       }
     }
   };
   await Promise.all(Array.from({ length: 8 }, worker));
-  const sites = out.flat();
-  rememberNames(sites);
-  return sites;
+  return out.flat();
 }
 
 async function main() {
   const dry = process.argv.includes("--dry-run");
   const t0 = Date.now();
-  const [sites, promos, changes] = await Promise.all([allSites(), getPromotions(), getChanges(365)]);
+  const { sites, domains } = await allSites();
+  // Promotions and changes are fetched 100 stores at a time: one call for every store timed out at ~2,000 stores.
+  const [promos, changes] = await Promise.all([
+    inChunks(domains, 100, (d) => getPromotions(d)),
+    inChunks(domains, 100, (d) => getChanges(365, d)),
+  ]);
   const notFeatured = new Set([...(process.env.NOT_FEATURED || "").split(","), ...(await notFeaturedTable())].map((x) => x.trim()).filter(Boolean));
   const { index, views } = buildAll(sites, promos, changes, notFeatured, await totals());
   const size = (x: unknown) => JSON.stringify(x).length;
