@@ -32,9 +32,9 @@ async function totals(): Promise<Record<string, number> | undefined> {
 /** Every live store with its facts. web_sites returns all of them in one database call, which ran past the
  * database's time limit at ~1,500 stores (28 Nov 2026), so with the service key we list the stores first and
  * fetch them 10 at a time (web_sites_in), 8 calls side by side. Local fixture builds still use web_sites. */
-async function allSites(): Promise<{ sites: Site[]; domains: string[] }> {
+async function allSites(): Promise<{ sites: Site[]; domains: string[] | null }> {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
-  if (!url || !key) return getSites();
+  if (!url || !key) return { sites: await getSites(), domains: null }; // local fixture builds
   // the database API returns at most 1,000 rows per request, so read the list a page at a time
   const domains: string[] = [];
   for (let from = 0; ; from += 1000) {
@@ -74,10 +74,9 @@ async function main() {
   const t0 = Date.now();
   const { sites, domains } = await allSites();
   // Promotions and changes are fetched 100 stores at a time: one call for every store timed out at ~2,000 stores.
-  const [promos, changes] = await Promise.all([
-    inChunks(domains, 100, (d) => getPromotions(d)),
-    inChunks(domains, 100, (d) => getChanges(365, d)),
-  ]);
+  const [promos, changes] = await Promise.all(domains
+    ? [inChunks(domains, 100, (d) => getPromotions(d)), inChunks(domains, 100, (d) => getChanges(365, d))]
+    : [getPromotions(), getChanges(365)]);
   const notFeatured = new Set([...(process.env.NOT_FEATURED || "").split(","), ...(await notFeaturedTable())].map((x) => x.trim()).filter(Boolean));
   const { index, views } = buildAll(sites, promos, changes, notFeatured, await totals());
   const size = (x: unknown) => JSON.stringify(x).length;
