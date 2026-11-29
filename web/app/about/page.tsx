@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import SuggestSite from "@/components/SuggestSite";
-import { getCounts } from "@/lib/data";
+import { getCounts, getView } from "@/lib/data";
+import type { FeedItem } from "@/lib/views";
 import { BRAND } from "@/lib/brand";
 import { pageSchema } from "@/lib/schema";
 import { JsonLd } from "@/components/ui";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 const WHY: [string, string, string][] = [
-  ["Australian only", "Stores selling to Australian shoppers, prices in AUD, and the payment options Australians use.", "M12 27l8-14 8 14M15 22h10"],
+  ["Australian stores, for now", "We track online stores selling to Australian shoppers, with prices in AUD and the payment options Australians use. More countries are coming soon.", "M12 27l8-14 8 14M15 22h10"],
   ["Dated and sourced", "Every value shows the date it was seen and the store's own words it came from. If a store doesn't say something, we show \"Not stated\" rather than guessing.", "M13 12h14v16H13zM17 17h6M17 21h6M17 25h3"],
   ["Change over time", "One look at a website tells you little. Week after week, the changes add up to how a market competes: who discounts, when and by how much.", "M11 27l6-7 5 4 7-10M24 14h5v5"],
 ];
@@ -28,8 +29,27 @@ const WHO: [string, string, string, string][] = [
   ["Payment, app and platform providers", "Find stores that use, or have just dropped, a product like yours.", "Browse payments and tech", "/payments"],
 ];
 
+const SHORT: Record<string, string> = { jewellery: "jewellery", fashion: "fashion", beauty: "beauty", health: "health", homewares: "homewares",
+  pet: "pet", "baby-kids": "baby & kids", "sports-outdoors": "sports & outdoors", electronics: "electronics" };
+
+/** "Spotted this week": one big live offer, a different industry each hour (the page refreshes hourly).
+ *  Stores aren't named here (Rahul's rule for featuring stores), only their industry. */
+function spotted(items: FeedItem[]) {
+  const best = new Map<string, FeedItem>();
+  for (const x of items) if (x.offer && x.sig === "High" && !best.has(x.i)) best.set(x.i, x);
+  const list = [...best.values()].sort((a, b) => a.i.localeCompare(b.i));
+  return list.length ? list[Math.floor(Date.now() / 3_600_000) % list.length] : null;
+}
+/** The offer's wording with the discount itself highlighted. */
+function marked(text: string) {
+  const m = text.match(/(up to\s+)?(\d{1,2}\s*[-–]\s*)?\d{1,2}%\s*off|save\s+(up to\s+)?\d{1,2}%|\$\d+(\.\d\d)?\s*off|half[- ]price|buy one,? get one free/i);
+  if (!m || m.index === undefined) return <>"{text}"</>;
+  return <>"{text.slice(0, m.index)}<mark>{m[0]}</mark>{text.slice(m.index + m[0].length)}"</>;
+}
+
 export default async function About() {
-  const counts = await getCounts();
+  const [counts, feed] = await Promise.all([getCounts(), getView<{ items: FeedItem[] }>("feed:all")]);
+  const spot = spotted(feed?.items ?? []);
   const figs: [string, string][] = [
     [counts.all.toLocaleString("en-AU"), "stores tracked"], [String(counts.industries || 9), "industries"],
     ["Weekly", "offers and prices updated"], ["Monthly", "policies read in full"],
@@ -46,12 +66,21 @@ export default async function About() {
             <p className="i-stand" style={{ marginTop: 18 }}>And how that changes, week by week.</p>
             <p className="h-lede" style={{ fontSize: 18 }}>Returns windows, delivery fees, buy now pay later, loyalty, promotions, prices and the tools behind each store. Every fact is dated, sourced from the store's own words, and kept when it changes.</p>
           </div>
-          <div className="ab-fact" aria-label="An example fact, as we record it">
-            <p className="ab-small">One fact, as we record it</p>
-            <p className="ab-quote">"You can return any unworn item within <mark>30 days</mark> of delivery for a refund."</p>
-            <div className="kv"><span className="k">Returns window</span><span className="v" style={{ fontSize: 22, fontWeight: 800 }}>30 days</span></div>
-            <p className="ab-small" style={{ marginTop: 10 }}>Linden Goods (an example store) · returns page · seen 27 Nov 2026</p>
-          </div>
+          {spot ? (
+            <div className="ab-fact" aria-label="An offer spotted in this week's scans">
+              <p className="ab-small" style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Spotted this week</span><span>A {SHORT[spot.i] ?? spot.ind.toLowerCase()} store</span></p>
+              <p className="ab-quote" style={{ fontSize: 17, fontWeight: 600, color: "#0F172A" }}>{marked(spot.text)}</p>
+              <p className="ab-small">{spot.when}</p>
+              <p style={{ margin: "14px 0 0", fontSize: 14 }}><Link href="/promotions" style={{ fontWeight: 700, color: "#0F172A" }}>See every live offer, with store names</Link></p>
+            </div>
+          ) : (
+            <div className="ab-fact" aria-label="An example fact, as we record it">
+              <p className="ab-small">One fact, as we record it</p>
+              <p className="ab-quote">"You can return any unworn item within <mark>30 days</mark> of delivery for a refund."</p>
+              <div className="kv"><span className="k">Returns window</span><span className="v" style={{ fontSize: 22, fontWeight: 800 }}>30 days</span></div>
+              <p className="ab-small" style={{ marginTop: 10 }}>An example store · returns page</p>
+            </div>
+          )}
         </section>
 
         <section className="h-col" style={{ paddingBottom: 64 }}>
