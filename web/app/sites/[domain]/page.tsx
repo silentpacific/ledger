@@ -13,6 +13,8 @@ import { pageSchema, storeSchema } from "@/lib/schema";
 import { industryPlates } from "@/lib/iso";
 import { ACCENT } from "@/lib/accent";
 import { bnplNames, storeLine } from "@/lib/storeLine";
+import { PageFaq, AboutData } from "@/components/Answers";
+import type { QA } from "@/lib/answers";
 import "../../home.css";
 
 export const revalidate = 3600;
@@ -76,6 +78,24 @@ export default async function SitePage({ params }: { params: Promise<{ domain: s
   const platform = val(s, "tech_stack.platform");
   const comparable = cmp.filter((c) => c.mine !== undefined && c.med !== undefined);
   const better = comparable.filter((c) => (c.better === "lower" ? c.mine! < c.med! : c.mine! > c.med!));
+
+  // questions shoppers ask about this store, answered from its own facts (29 Nov 2026), with the date each was seen
+  const seen = (k: string) => { const f = fact(s, k); return f?.at ? ` (seen ${dateAU(f.at)})` : ""; };
+  const faqs: QA[] = [];
+  const retD = num(s, "policies.returns.period_days");
+  if (retD !== undefined) faqs.push({ q: `How long do I have to return items to ${name}?`, a: `${name} gives ${retD} days to return items, according to its own returns policy${seen("policies.returns.period_days")}.` });
+  if (fact(s, "policies.returns.change_of_mind")) faqs.push({ q: `Does ${name} accept change-of-mind returns?`, a: `${show(s, "policies.returns.change_of_mind")}, according to ${name}'s returns policy${seen("policies.returns.change_of_mind")}.` });
+  const fsN = num(s, "shipping.free_shipping_threshold");
+  if (fsN !== undefined) faqs.push({ q: `Does ${name} offer free shipping?`, a: fsN === 0 ? `Yes, ${name} offers free shipping on every order${seen("shipping.free_shipping_threshold")}.` : `Yes, on orders over ${money(fsN)}${seen("shipping.free_shipping_threshold")}.` });
+  const feeN = num(s, "shipping.standard_shipping_cost");
+  if (feeN !== undefined && feeN > 0) faqs.push({ q: `How much is standard delivery at ${name}?`, a: `Standard delivery costs ${money(feeN)} at ${name}${seen("shipping.standard_shipping_cost")}.` });
+  if (fact(s, "payments.bnpl_providers")) {
+    const hasAp = bnpl.some((b) => /afterpay/i.test(b));
+    faqs.push({ q: hasAp || !bnpl.length ? `Does ${name} offer Afterpay?` : `Does ${name} offer buy now, pay later?`,
+      a: bnpl.length ? `${name} offers ${bnpl.length === 1 ? bnpl[0] : `${bnpl.slice(0, -1).join(", ")} and ${bnpl[bnpl.length - 1]}`} at checkout${hasAp ? "" : ", but not Afterpay"}${seen("payments.bnpl_providers")}.` : `We haven't found a buy now, pay later option at ${name}${seen("payments.bnpl_providers")}.` });
+  }
+  if (fact(s, "loyalty.program")) faqs.push({ q: `Does ${name} have a loyalty program?`, a: `${show(s, "loyalty.program")}${seen("loyalty.program")}.` });
+  if (live.length) faqs.push({ q: `Is ${name} having a sale right now?`, a: `Yes: ${live.slice(0, 2).map((p) => p.discount && !p.name.includes(p.discount) ? `${p.name} (${p.discount})` : p.name).join("; ")}, seen in the latest scan.` });
 
   const figs: [string, string, string][] = [
     ...cmp.map((c) => [fmtv(c, c.mine), c.label.toLowerCase(), c.med !== undefined ? `${ind} median ${fmtv(c, c.med)}` : "No industry median yet"] as [string, string, string]),
@@ -253,6 +273,8 @@ export default async function SitePage({ params }: { params: Promise<{ domain: s
             </div>
           )}
         </div></section>
+        <div style={{ paddingTop: 56 }}><PageFaq title={`Questions about ${name}`} faqs={faqs} /></div>
+        <AboutData path={`/sites/${s.domain}`} scope={`${name} was last read ${dateAU(s.last_scanned_at)}`} />
       </main>
     </div>
   );

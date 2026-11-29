@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
+import { industryAnswers } from "@/lib/answers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
@@ -42,6 +44,7 @@ const pc = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
 const AMBER = ["#CBD5E1", "#FDE68A", "#FCD34D", "#FBBF24", "#F59E0B", "#D97706", "#B45309"];
 
 export default async function IndustryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string; sort?: string; dir?: string }> }) {
+  const ans = await industryAnswers((await params).slug);
   const { slug } = await params;
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
@@ -72,6 +75,7 @@ export default async function IndustryPage({ params, searchParams }: { params: P
                 <p style={{ margin: "22px 0 0", fontSize: 13, fontWeight: 700, color: acc.ink }}>What stands out</p>
                 <p className="i-stand">{v.standOut}</p>
               </>}
+              {ans && <KeyFact text={ans.lead} />}
               <p style={{ margin: "14px 0 0", fontSize: 15, color: "#475569", lineHeight: 1.5 }}>{n ? `${n} Australian ${short} stores, read every week.${latest ? ` Figures from the latest scans, ${dateAU(latest)}.` : ""}` : "The first stores are being scanned now; they'll appear here as soon as their scans finish."}</p>
               <div className="i-actions" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 22 }}>
                 <Link href="/compare" className="h-btn" style={{ height: 46, fontSize: 15 }}>Compare {short} stores</Link>
@@ -175,6 +179,9 @@ export default async function IndustryPage({ params, searchParams }: { params: P
             <p style={{ margin: "12px 0 0", fontSize: 13, color: "#64748B" }}>"Not stated" means the store doesn't publish it, not that it isn't offered.</p>
           </section>
         </>}
+        {ans && <PageFaq faqs={ans.faqs} />}
+        <AboutData path={`/industries/${(await params).slug}`} />
+
       </main>
     </div>
   );

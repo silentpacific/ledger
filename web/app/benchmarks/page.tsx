@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
+import { industriesAnswers, industryAnswers } from "@/lib/answers";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import IndustryFilter from "@/components/IndustryFilter";
@@ -24,6 +26,7 @@ const COLORS = ["#0E6B62", "#8FC9C0", "#2F5FA7", "#9DB6DC", "#B9B5A8"];
 
 type OvRow = { slug: string; name: string; n: number; fs: number | null; fsCov: number; ret: number | null; retCov: number };
 export default async function Benchmarks({ searchParams }: { searchParams: Promise<{ industry?: string; segment?: string }> }) {
+  const ans = (await searchParams).industry ? await industryAnswers((await searchParams).industry!) : await industriesAnswers();
   const { industry, segment } = await searchParams;
   type Num = { count: number; median: string | null; low: { v: string; name: string } | null; high: { v: string; name: string } | null; rows: Bar[] };
   type V = { n: number; latest: string; ship: Num; fee: Num;
@@ -60,6 +63,7 @@ export default async function Benchmarks({ searchParams }: { searchParams: Promi
       <main className="wrap page">
         <div className="eyebrow">Benchmarks{industry ? ` · ${industryName(industry)}` : " · All industries"}</div>
         <h1 className="title">How Australian {scope} compare</h1>
+        {ans && <KeyFact text={ans.lead} />}
         {!industry && ov && (() => {
           const ok = ov.filter((r) => r.n > 0 && r.fs !== null && r.fsCov >= 60), okR = ov.filter((r) => r.n > 0 && r.ret !== null && r.retCov >= 60);
           const lo = [...ok].sort((a, b) => a.fs! - b.fs!)[0], hi = [...ok].sort((a, b) => b.fs! - a.fs!)[0], minR = Math.min(...okR.map((r) => r.ret!));
@@ -126,6 +130,9 @@ export default async function Benchmarks({ searchParams }: { searchParams: Promi
             </div>
           </section>
         </div>
+        {ans && <PageFaq faqs={ans.faqs} title="Benchmark questions" />}
+        <AboutData path="/benchmarks" />
+
       </main>
     </div>
   );

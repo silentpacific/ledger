@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
+import { industriesAnswers } from "@/lib/answers";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import SortTable, { type SortRow } from "@/components/SortTable";
@@ -34,6 +36,7 @@ const heat = (vals: (number | null)[], v: number | null, ok = true) => {
 };
 
 export default async function Industries() {
+  const ans = await industriesAnswers();
   const rows = ((await getView<O[]>("overview")) ?? []).filter((r) => r.n > 0);
   const total = rows.reduce((a, r) => a + r.n, 0);
   const col = (k: keyof O) => rows.map((r) => r[k] as number | null);
@@ -65,6 +68,7 @@ export default async function Industries() {
           <p className="h-eye">Industries</p>
           <h1 style={{ margin: 0, fontSize: "clamp(36px, 4vw, 48px)", lineHeight: 1.05, letterSpacing: "-1.6px", fontWeight: 800 }}>Nine industries, side by side.</h1>
           <p className="h-lede" style={{ fontSize: 18 }}>How Australian online stores compare across fashion, homewares, beauty and six more: shipping, returns, payments and offers, from {total} stores' own pages.</p>
+          <KeyFact text={ans.lead} />
         </section>
 
         <section className="h-col" style={{ paddingBottom: 64 }} aria-labelledby="score-h">
@@ -140,6 +144,9 @@ export default async function Industries() {
             ))}
           </div>
         </section>
+        <PageFaq faqs={ans.faqs} />
+        <AboutData path="/industries" />
+
       </main>
     </div>
   );

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
+import { promoAnswers } from "@/lib/answers";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import { Stat } from "@/components/ui";
@@ -26,6 +28,7 @@ const DATES: [string, string][] = [
 const DAY = 864e5;
 
 export default async function Promotions({ searchParams }: { searchParams: Promise<{ m?: string; type?: string; view?: string; industry?: string; segment?: string; p?: string }> }) {
+  const ans = await promoAnswers();
   const sp = await searchParams;
   const today = dayKey(new Date().toISOString());
   const month = /^\d{4}-\d{2}$/.test(sp.m || "") ? sp.m! : today.slice(0, 7);
@@ -58,6 +61,7 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
           <div>
             <div className="eyebrow">Promotions calendar · {sp.industry ? industryName(sp.industry) : "All industries"}</div>
             <h1 className="title">{year ? y : dateAU(new Date(start + DAY), { month: "long", year: "numeric" })}</h1>
+            {!sp.industry && <KeyFact text={ans.lead} />}
           </div>
           <div className="row" style={{ gap: 8, alignItems: "center" }}>
             <Link scroll={false} aria-label="Previous" className="chip" href={q({ m: year ? `${y - 1}-${String(mo).padStart(2, "0")}` : prevM })}>‹</Link>
@@ -152,6 +156,9 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
             <Link href={q({ view: "year" })} className="small" style={{ display: "inline-block", marginTop: 12, fontWeight: 600 }}>See the full year →</Link>
           </section>
         </div>
+        {!sp.industry && <PageFaq faqs={ans.faqs} />}
+        <AboutData path="/promotions" />
+
       </main>
     </div>
   );

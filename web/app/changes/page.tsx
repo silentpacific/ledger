@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
+import { base } from "@/lib/answers";
 import Header from "@/components/Header";
 import IndustryFilter from "@/components/IndustryFilter";
 import FilterSelect from "@/components/FilterSelect";
@@ -42,6 +44,7 @@ export default async function Changes({ searchParams }: { searchParams: Promise<
   items.slice((page - 1) * PER, page * PER).forEach((i) => { const k = dayKey(i.at); days.set(k, [...(days.get(k) || []), i]); });
   const kinds = [{ value: "", label: "Any" }, ...sm.byCat.map(([t, n]) => ({ value: t.toLowerCase(), label: `${t} (${n})` })),
     ...(sm.offers ? [{ value: "promotion", label: `Offers (${sm.offers})` }] : [])];
+  const { asOf } = await base();
   const topCat = sm.byCat[0]?.[0], maxCat = sm.byCat[0]?.[1] || 1;
   const where = ind ? `${ind.toLowerCase()} stores` : "Australian online stores";
 
@@ -64,6 +67,7 @@ export default async function Changes({ searchParams }: { searchParams: Promise<
           <p className="i-stand" style={{ marginTop: 18 }}>{sm.changes
             ? `${plural(sm.changes, "confirmed change", "confirmed changes")} at ${plural(sm.stores, "store", "stores")} in the last 60 days.${topCat ? ` ${topCat} changed most.` : ""}`
             : "No confirmed changes in the last 60 days yet. They appear after the weekly scans."}</p>
+          {sm.changes > 0 && <KeyFact text={`As of ${asOf}, SentientLogs recorded ${plural(sm.changes, "confirmed change", "confirmed changes")} at ${plural(sm.stores, "Australian online store", "Australian online stores")} in the last 60 days${topCat ? `; ${topCat.toLowerCase()} changed most often` : ""}.`} />}
           <p className="h-lede">Each change shows what the store said before and what it says now. Filter by industry or kind of change, or open a store for its full history.</p>
         </section>
 
@@ -147,6 +151,13 @@ export default async function Changes({ searchParams }: { searchParams: Promise<
             </div>
           </div></section>
         )}
+        <PageFaq faqs={[
+          { q: "How often do Australian online stores change their policies?", a: sm.changes ? `In the last 60 days, ${plural(sm.stores, "store", "stores")} of the ${counts.all.toLocaleString("en-AU")} we track changed something we record, ${plural(sm.key, "change", "changes")} of them to a key fact such as the returns window or free-shipping minimum (SentientLogs, ${asOf}).` : `We started tracking recently; changes appear here as the weekly scans find them (SentientLogs, ${asOf}).` },
+          { q: "What do Australian online stores change most often?", a: sm.byCat.length ? `${sm.byCat.slice(0, 3).map(([t, n]) => `${t} (${n})`).join(", ")} in the last 60 days (SentientLogs, ${asOf}).` : "Changes are grouped by kind here once the weekly scans find them." },
+          { q: "How can I see what a store changed?", a: "Open the store's page: its change history lists each change with the date and what it said before and after." },
+        ]} />
+        <AboutData path="/changes" />
+
       </main>
     </div>
   );

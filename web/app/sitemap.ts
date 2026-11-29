@@ -5,12 +5,12 @@ import { facetHref } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
-const STATIC_UPDATED = "2026-11-27";
+const STATIC_UPDATED = "2026-11-29";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [sites, counts, listed] = await Promise.all([getSitemap(), getCounts(), getView<{ kind: string; value: string; n: number }[]>("facets")]);
   const latest = counts.latest || new Date(0).toISOString();
-  const fixed = ["", "/sites", "/tech", "/compare", "/benchmarks", "/promotions", "/industries", "/payments", "/platforms", "/policies"]
+  const fixed = ["", "/sites", "/tech", "/compare", "/benchmarks", "/promotions", "/industries", "/payments", "/platforms", "/policies", "/changes", "/pricing"]
     .map((p) => ({ url: `${SITE_URL}${p}`, lastModified: latest, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.7 }));
   // pages whose text only changes when we edit it: their own date (update STATIC_UPDATED when editing them)
   const statics = ["/about", "/contact", "/opt-out", "/privacy", "/terms"]
