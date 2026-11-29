@@ -95,7 +95,7 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   store name (og:site_name / title) as a tracked store. JavaScript-only homepages (<400 chars text) skipped while
   Firecrawl is out. Test yield: ~1 in 8 checked sites qualifies.
   The list comes in the same order every run, so pass --skip (workflow input skip) to go past sites earlier runs
-  checked: run 46149955487 (28 Nov) checked the first 12,000 (901 found); 29 Nov run starts at skip=12000.
+  checked: run 46149955487 (28 Nov) checked the first 12,000 (901 found); run 46238013458 (29 Nov, skip=12000) checked 14,000 more (1,000 found); next run: skip=26000.
 - Quality rule for new stores (Rahul, 27 Nov 2026, quality_gate.py, run at the start of every "page data"
   workflow): a store created from QUALITY_SINCE (2026-11-27T13:00Z) with a finished scan stays on the site only if it
   has at least 2 of the 4 key facts (returns window, change of mind, free-shipping minimum, delivery fee); otherwise
@@ -131,6 +131,32 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   Industry stats show a median only when >=60% of that industry's sites state the value (lib/stats.ts).
 - Questions per industry: extract.FIELDS (common) + extract.INDUSTRY_FIELDS (extras per industry).
   domains.full_scan_requested = true makes a weekly run do a full scan of that site, then it clears.
+
+## How it's built (summary, 30 Nov 2026; details in Status below)
+Pipeline, in order:
+1. Find stores: discover_stores.py (.github/workflows/discover.yml). Common Crawl's .com.au list (56,491 sites, fixed shuffle;
+   ~26,000 checked by 30 Nov, next run starts at skip=26000) -> homepage read once -> commerce platform + product markup ->
+   keyword industry -> Haiku judge (store? which industry?) -> inserted with full_scan_requested and scan runs started.
+   Skips JavaScript-only homepages and homepages that reject direct requests (both need Firecrawl; not counted yet).
+2. Scan: run.py / ledger_scanner (scan.yml). Terms gate first; policy pages, help centres, products, promotions, payments,
+   tech; two Haiku reads per page, quote + number checks, capped Sonnet escalation; batch mode at half price; unchanged
+   pages reuse stored facts. Each attempt writes scan_costs. ~US$0.006 per new store full scan, ~US$0.001 weekly.
+3. Quality rule: quality_gate.py at the start of every views.yml run (new stores need 2 of 4 key facts; switches its
+   own switch-offs back on when a later scan meets the rule).
+4. Page data: web/scripts/build-views.ts (views.yml: after scans, every 6 h, on web/lib + web/scripts pushes) reads all
+   stores in chunks, works out every page (lib/views.ts) and publishes web_views + web_site_index (publish retries on timeout).
+5. Website: Next.js 15.5 in web/ on Vercel (au.sentientlogs.com), pages refresh hourly from page data.
+Website pages: / (scroll-scene hero, live numbers, returns chart, industry tabs), /industries + /industries/[slug],
+/sites + /sites/[domain], /compare, /changes, /promotions, /benchmarks, /payments(/[provider]), /tech(/[tool]),
+/platforms(/[value]), /policies(/[value]), /pricing, /about, /contact, /opt-out, /privacy, /terms, /search, /llms.txt,
+sitemap.xml, robots.txt (allows every crawler). /methodology and /explore/* redirect. Every overview/industry/store page:
+dated key-fact sentence, FAQs with FAQPage data, "About our data" citation box, generated sharing image, structured data.
+Header: live search-as-you-type for stores and industries (components/HeaderSearch.tsx). Compare picker: industries ->
+first 50 stores -> typed search (components/SitePicker.tsx). Design: white pages, near-black buttons, yellow #FACC15,
+one dark grey band per page (.h-break / .ov-dark), industry colours in lib/accent.ts.
+Email: forms@sentientlogs.com sends via Resend; hello@sentientlogs.com forwards via ImprovMX (MX/SPF on Vercel DNS).
+Database API returns at most 1,000 rows per request: anything that lists stores must page (ledger_scanner/db.get_all,
+db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers didn't, see Status 30 Nov.
 
 ## Missing facts (agreed 27 Nov 2026)
 - Views fact_gaps, fact_gaps_summary, fact_coverage (db/009). After each scan: `select * from fact_gaps_summary;`
@@ -272,6 +298,23 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   (CRAWLER_CONTACT; not his personal one), a logo, lawyer review. (No founder story.)
 - Scheduled: Mon 30 Nov Cyber Monday weekly scan (batch); 1 Dec monthly skipped; weekly 7/14/21/28 Dec;
   monthly from 1 Jan.
+- Stores 28-29 Nov: discovery 46149955487 (28 Nov, first 12,000 Common Crawl sites, 901 found) and 46238013458 (29 Nov,
+  skip=12000, 14,000 checked, 1,000 found of which 988 new). By 30 Nov: 3,266 stores in domains, 2,151 switched on
+  (2,099 on the site), 557 off by the quality rule, 333 off by their own terms/robots, ~225 off for other reasons (outside
+  our industries, adult, not shops, wrong domain). AI spend 29 Nov scans US$5.06.
+- 1,000-row cap bug (found and fixed 30 Nov): domains_due, enabled_domains, discovery's tracked-store list and the quality
+  gate read at most 1,000 rows. Effects: an --all run would have scanned only 1,000 of 2,151 stores (run.py --limit
+  defaulted to 1000 too), full_scan_requested wasn't cleared for stores scanned through --domain-list, discovery re-found
+  tracked stores. Fixed (paged reads, --limit 100000); flags cleared for stores with a stored full scan since 28 Nov
+  (147 still flagged, the intended one-off). Page data: promotions/changes fetched 100 stores at a time and publish
+  retried (both timed out at ~2,000 stores, 29 Nov).
+- SEO/AEO release (29 Nov, live): see "Search + AI answers" above. Rahul still to: change sentientlogs.com/www redirects to
+  permanent (308), confirm Vercel Firewall Bot Management doesn't challenge AI bots.
+- Next store sources discussed 30 Nov: Chrome UX Report (CrUX, free, Australian origins with popularity rank) first;
+  BuiltWith lists (US$295/month, check their licence: we're partly a competitor) only after; Cloudflare verified-bots
+  application for SentientLogsBot (needs CRAWLER_CONTACT, Web Bot Auth signing) to read Cloudflare-protected stores;
+  Firecrawl (resets 23 Dec) would add ~45 known stores plus an uncounted share of skipped JS/blocked homepages.
+- Credit: Anthropic balance ~US$3 on 30 Nov morning before the Cyber Monday scan (scheduled runs cap at US$4); Rahul to top up.
 - Later: country rules before going global (EU database right, privacy laws, currencies), refine the cost index
   labour estimates after a few weeks, update the spec doc with 27 Nov decisions (batch mode, unchanged pages,
   cost index, missing-facts check, schedule, Firecrawl mode, JS rendering, help centres), segments via an
