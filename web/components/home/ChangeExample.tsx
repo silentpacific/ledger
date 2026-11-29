@@ -48,7 +48,7 @@ export default function ChangeExample() {
 <div style={{ position: "absolute", left: "300px", top: "30px", fontSize: "12px", color: "#64748B", lineHeight: "1.4" }}><b style={{ color: "#0F172A" }}>$49</b><br />1 Oct</div>
 <div className="m-a m-was" style={{ position: "absolute", left: "418px", top: "30px", fontSize: "12px", color: "#64748B", lineHeight: "1.4", textAlign: "right", width: "60px" }}><b style={{ color: "#B45309" }}>$79</b><br />1 Nov</div>
 </div>
-<p className="m-a m-was" style={{ margin: "10px 0 0", fontSize: "13px", color: "#475569" }}>Was $49 for at least three months. Both reads agree on the new wording.</p>
+<p className="m-a m-was" style={{ margin: "10px 0 0", fontSize: "13px", color: "#475569" }}>Was $49 for at least three months.</p>
 </div></div>
 <p style={{ position: "absolute", left: "96px", bottom: "30px", margin: "0", fontSize: "12px", color: "#94A3B8" }}>An example change, to show how one is recorded. Stores are not named.</p>
 </div>

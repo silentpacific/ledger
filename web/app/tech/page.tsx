@@ -70,7 +70,7 @@ export default async function Tech({ searchParams }: { searchParams: Promise<{ i
           <section className="card" style={{ borderStyle: changes.length ? "solid" : "dashed" }}>
             <h2>Recently added or dropped</h2>
             {changes.length === 0
-              ? <p className="small muted" style={{ margin: "8px 0 0" }}>No confirmed tool changes yet. A change is listed once the next scan confirms it, with the date and what was added or removed.</p>
+              ? <p className="small muted" style={{ margin: "8px 0 0" }}>No tool changes yet. Changes appear here with the date and what was added or removed.</p>
               : changes.slice(0, 10).map((c, i) => <div key={i} className="small" style={{ padding: "6px 0", borderTop: "1px solid #F0EEE8" }}><Link href={`/sites/${c.domain}`} style={{ fontWeight: 600 }}>{c.store}</Link> {c.text} · <span className="muted">{dateAU(c.at)}</span></div>)}
           </section>
         </div>
