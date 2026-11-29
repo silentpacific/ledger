@@ -29,3 +29,6 @@ export async function findStores(q: string, limit = 12, signal?: AbortSignal): P
 export async function storesInIndustry(industry: string, limit = 50, signal?: AbortSignal): Promise<{ rows: StoreHit[]; total: number }> {
   return rpcClient<{ rows: StoreHit[]; total: number }>("web_site_list", { p_industry: industry, p_limit: limit }, signal);
 }
+
+/** A store name or address with the https://, www. and any path taken off ("https://zamels.com.au/" → "zamels.com.au"). */
+export const cleanQuery = (q: string) => q.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[/?#].*$/, "");

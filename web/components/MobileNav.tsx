@@ -1,4 +1,5 @@
 "use client";
+import HeaderSearch from "./HeaderSearch";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -33,11 +34,7 @@ export default function MobileNav() {
       </button>
       {open && (
         <div id="mobile-menu" className="mn-panel">
-          <form action="/search" role="search" className="hd-search" style={{ width: "100%", margin: "0 0 12px" }}>
-            <label htmlFor="m-search" className="sr">Search</label>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-            <input id="m-search" name="q" type="search" placeholder="Search stores, tools, payments" />
-          </form>
+          <HeaderSearch inputId="m-search" style={{ width: "100%", margin: "0 0 12px" }} />
           {block("Industries", INDUSTRY_LINKS, ["/industries", "All industries"])}
           {block("Insights", INSIGHTS)}
           <Link className="mn-link" href="/compare" onClick={() => setOpen(false)}>Compare</Link>

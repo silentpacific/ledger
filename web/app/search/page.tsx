@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { cleanQuery } from "@/lib/client";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import { getView, listSites, promoSearch } from "@/lib/data";
@@ -11,7 +13,15 @@ const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9%
 
 export default async function Search({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
-  const nq = norm(q);
+  // an address ("https://zamels.com.au/") searches as its domain; an exact store address opens that store
+  const looksLikeAddress = /^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(q.trim());
+  const clean = looksLikeAddress ? cleanQuery(q) : q;
+  if (looksLikeAddress) {
+    const exact = await listSites({ words: norm(clean).split(" ").filter(Boolean), size: 5 });
+    const m = exact.rows.find((r) => r.domain === clean);
+    if (m) redirect(`/sites/${m.domain}`);
+  }
+  const nq = norm(clean);
   const words = nq.split(" ").filter(Boolean);
   const hit = (text: string) => words.length > 0 && words.every((w) => norm(text).includes(w));
   const [listed, sites, promoHits] = words.length
