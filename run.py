@@ -346,11 +346,26 @@ def main() -> int:
             break
         estimate = B.estimate_pending_usd()
         if args.budget and B.spent + estimate > args.budget:
-            print(f"\nPAUSED: AI spend ${B.spent:.2f} plus this round's estimate ${estimate:.2f} would pass the "
-                  f"${args.budget:.2f} budget. {len(still)} sites not finished (nothing stored for them): "
-                  f"{', '.join(x['domain'] for x in still)}")
-            state["paused"] = True
-            break
+            # Fill the round up to the budget instead of stopping: keep sites in order while their estimate fits,
+            # and leave the rest unfinished (nothing stored for them; the run still exits 3 so GitHub emails).
+            room, used, keep = args.budget - B.spent, 0.0, []
+            per = B.estimate_by_domain()
+            for x in still:
+                e = per.get(x["domain"], 0.0)
+                if used + e > room:
+                    break
+                keep.append(x)
+                used += e
+            left = still[len(keep):]
+            B.drop_domains({x["domain"] for x in left})
+            print(f"\nBUDGET: AI spend ${B.spent:.2f} plus this round's estimate ${estimate:.2f} would pass the "
+                  f"${args.budget:.2f} budget, so this round sends {len(keep)} sites (~${used:.2f}) and leaves "
+                  f"{len(left)} not finished (nothing stored for them): {', '.join(x['domain'] for x in left)}")
+            state["trimmed"] = True
+            still = keep
+            if not still:
+                state["paused"] = True
+                break
         try:
             left_s = JOB_SECONDS - (time.monotonic() - run_t0)  # stop waiting before GitHub ends the job
             B.submit_and_wait(extract._client(), timeout_s=max(60, min(BATCH_WAIT_SECONDS, left_s)))
@@ -364,6 +379,8 @@ def main() -> int:
     print(f"\nDone: {len(targets) - state['failures']} ok, {state['failures']} failed")
     if state["cost_failures"]:
         print(f"\nERROR: {state['cost_failures']} scans' costs could not be written to scan_costs in Supabase")
+    if state.get("trimmed"):
+        state["paused"] = True
     if state["paused"]:
         return 3  # marks the GitHub run as failed so GitHub emails you; the log says PAUSED and what's left
     if state["cost_failures"]:

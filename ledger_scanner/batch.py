@@ -50,15 +50,30 @@ class Batch:
             raise RuntimeError(f"batch request failed: {got['error']}")
         return got["message"]
 
-    def estimate_pending_usd(self) -> float:
-        """Rough cost of what's pending (about 4 characters per token; output at its max), at the batch price."""
+    # Output is priced at a typical share of max_tokens: answers are short JSON, and pricing every answer at its
+    # maximum made estimates about twice the real spend, so runs paused with money left (29 Nov 2026).
+    OUTPUT_SHARE = 0.35
+
+    def _req_usd(self, req: dict) -> float:
         from .extract import PRICES
-        total = 0.0
-        for _, req in self.pending.values():
-            pin, pout = PRICES.get(req["model"], (0, 0))
-            chars = len(json.dumps(req.get("messages", []))) + len(str(req.get("system", ""))) + len(json.dumps(req.get("output_config", {})))
-            total += (chars / 4 / 1e6 * pin + min(req.get("max_tokens", 2000), 2000) / 1e6 * pout) * config.BATCH_PRICE_FACTOR
-        return total
+        pin, pout = PRICES.get(req["model"], (0, 0))
+        chars = len(json.dumps(req.get("messages", []))) + len(str(req.get("system", ""))) + len(json.dumps(req.get("output_config", {})))
+        out = min(req.get("max_tokens", 2000), 2000) * self.OUTPUT_SHARE
+        return (chars / 4 / 1e6 * pin + out / 1e6 * pout) * config.BATCH_PRICE_FACTOR
+
+    def estimate_pending_usd(self) -> float:
+        """Rough cost of what's pending (about 4 characters per token; typical output), at the batch price."""
+        return sum(self._req_usd(req) for _, req in self.pending.values())
+
+    def estimate_by_domain(self) -> dict[str, float]:
+        out: dict[str, float] = {}
+        for d, req in self.pending.values():
+            out[d] = out.get(d, 0.0) + self._req_usd(req)
+        return out
+
+    def drop_domains(self, domains: set[str]) -> None:
+        """Forget pending requests from sites that won't be finished in this run."""
+        self.pending = {k: v for k, v in self.pending.items() if v[0] not in domains}
 
     def waiting(self, domain: str) -> bool:
         return any(d == domain for d, _ in self.pending.values())
