@@ -147,7 +147,7 @@ def main() -> int:
     g.add_argument("--domain", help="one domain, e.g. zamels.com.au")
     g.add_argument("--all", action="store_true", help="every enabled domain in ledger-db")
     ap.add_argument("--mode", choices=["full", "weekly"], default="full")
-    ap.add_argument("--limit", type=int, default=1000)
+    ap.add_argument("--limit", type=int, default=100000)
     ap.add_argument("--budget", type=float, default=0.0,
                     help="pause (stop starting new sites) once estimated AI spend in this run reaches this many USD")
     ap.add_argument("--dry-run", action="store_true", help="don't write to the database")
@@ -183,7 +183,7 @@ def main() -> int:
         return 0
 
     if args.domain_list:
-        known = {normalise_domain(d["domain"]): d for d in db.domains_due(5000)}
+        known = {normalise_domain(d["domain"]): d for d in db.domains_due(100000)}
         targets = []
         for raw in args.domain_list.split(","):
             dn = normalise_domain(raw.strip())
@@ -197,7 +197,7 @@ def main() -> int:
     elif args.all:
         targets = db.domains_due(args.limit)
     else:
-        known = {normalise_domain(d["domain"]): d for d in (db.domains_due(1000) if not args.dry_run else [])}
+        known = {normalise_domain(d["domain"]): d for d in (db.domains_due(100000) if not args.dry_run else [])}
         d = known.get(args.domain, {"domain": args.domain, "homepage_url": f"https://{args.domain}/", "platform": None})
         targets = [d]
 

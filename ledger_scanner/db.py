@@ -44,7 +44,21 @@ def clear_full_scan_request(domain: str) -> None:
 
 
 def domains_due(limit: int = 1000) -> list[dict]:
-    return _rpc("domains_due", {"p_limit": limit}) or []
+    """The stores to scan. The database API returns at most 1,000 rows per call, so read the list a page at a time
+    (without this, runs over 1,000 stores silently scanned only the first 1,000)."""
+    out: list[dict] = []
+    while len(out) < limit:
+        r = requests.post(
+            f"{config.SUPABASE_URL}/rest/v1/rpc/domains_due",
+            params={"order": "full_scan_requested.asc,domain.asc", "offset": len(out), "limit": min(1000, limit - len(out))},
+            headers=_headers(), json={"p_limit": limit}, timeout=120)
+        if not r.ok:
+            raise RuntimeError(f"domains_due failed: {r.status_code} {r.text[:500]}")
+        page = r.json() or []
+        out.extend(page)
+        if len(page) < 1000:
+            break
+    return out
 
 
 def ingest(payload: dict) -> str:
@@ -107,11 +121,19 @@ def merge_promotions(keep: int, drop: list[int]) -> int:
     return _rpc("merge_promotions", {"p_keep": keep, "p_drop": drop}) or 0
 
 
+def get_all(table: str, params: dict) -> list[dict]:
+    """Every matching row of a table, a page at a time (the database API returns at most 1,000 rows per request)."""
+    out: list[dict] = []
+    while True:
+        r = requests.get(f"{config.SUPABASE_URL}/rest/v1/{table}", params={**params, "offset": len(out), "limit": 1000},
+                         headers=_headers(), timeout=60)
+        if not r.ok:
+            raise RuntimeError(f"{table} list failed: {r.status_code} {r.text[:300]}")
+        page = r.json()
+        out.extend(page)
+        if len(page) < 1000:
+            return out
+
+
 def enabled_domains() -> list[str]:
-    r = requests.get(f"{config.SUPABASE_URL}/rest/v1/domains",
-                     params={"select": "domain", "scan_enabled": "eq.true", "order": "domain"},
-                     headers={"apikey": config.SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {config.SUPABASE_SERVICE_KEY}"},
-                     timeout=60)
-    if not r.ok:
-        raise RuntimeError(f"domains list failed: {r.status_code} {r.text[:300]}")
-    return [row["domain"] for row in r.json()]
+    return [row["domain"] for row in get_all("domains", {"select": "domain", "scan_enabled": "eq.true", "order": "domain"})]

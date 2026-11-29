@@ -118,10 +118,8 @@ def norm_name(s: str) -> str:
 
 
 def existing() -> set[str]:
-    h = {"apikey": config.SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {config.SUPABASE_SERVICE_KEY}"}
-    r = requests.get(f"{config.SUPABASE_URL}/rest/v1/domains?select=domain&limit=100000", headers=h, timeout=60)
-    r.raise_for_status()
-    return {x["domain"].removeprefix("www.") for x in r.json()}
+    from ledger_scanner import db  # pages past the database API's 1,000-row cap (it used to see only 1,000 tracked stores)
+    return {x["domain"].removeprefix("www.") for x in db.get_all("domains", {"select": "domain", "order": "id"})}
 
 
 def classify(text: str) -> str | None:
@@ -318,8 +316,9 @@ LIMIT = 0
 def review(since: str, dry: bool) -> int:
     """Re-judge stores added since a time: correct the industry, switch off adult/out-of-scope ones (never delete)."""
     h = {"apikey": config.SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {config.SUPABASE_SERVICE_KEY}"}
-    rows = requests.get(f"{config.SUPABASE_URL}/rest/v1/domains?select=domain,homepage_url,industry"
-                        f"&created_at=gt.{since}&scan_enabled=is.true&limit=5000", headers=h, timeout=60).json()
+    from ledger_scanner import db
+    rows = db.get_all("domains", {"select": "domain,homepage_url,industry", "created_at": f"gt.{since}",
+                                   "scan_enabled": "is.true", "order": "id"})
     rows = rows[:LIMIT] if LIMIT else rows
     print(f"reviewing {len(rows)} stores", flush=True)
 

@@ -10,7 +10,7 @@ import sys
 
 import requests
 
-from ledger_scanner import config
+from ledger_scanner import config, db
 
 QUALITY_SINCE = "2026-11-27T13:00:00Z"
 KEY_FACTS = ["policies.returns.period_days", "policies.returns.change_of_mind",
@@ -19,35 +19,43 @@ MIN_KEY_FACTS = 2
 REASON = f"quality: fewer than {MIN_KEY_FACTS} of the 4 key facts found (returns window, change of mind, free-shipping minimum, delivery fee)"
 
 
+def key_fact_counts(ids: list[int]) -> tuple[set[int], dict[int, int]]:
+    """Which of these stores have a finished scan, and how many different key facts each has.
+    Reads every page of results (the database API returns at most 1,000 rows per request)."""
+    scanned: set[int] = set()
+    have: dict[int, set[str]] = {}
+    for i in range(0, len(ids), 200):
+        part = ",".join(map(str, ids[i:i + 200]))
+        for s in db.get_all("scans", {"select": "domain_id", "domain_id": f"in.({part})", "status": "in.(complete,partial)"}):
+            scanned.add(s["domain_id"])
+        for f in db.get_all("publishable_facts", {"select": "domain_id,fact_key", "domain_id": f"in.({part})",
+                                                  "status": "in.(observed,not_offered)", "fact_key": f"in.({','.join(KEY_FACTS)})"}):
+            have.setdefault(f["domain_id"], set()).add(f["fact_key"])
+    return scanned, {k: len(v) for k, v in have.items()}
+
+
 def main() -> int:
     dry = "--dry-run" in sys.argv
     h = {"apikey": config.SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {config.SUPABASE_SERVICE_KEY}", "Content-Type": "application/json"}
     base = config.SUPABASE_URL + "/rest/v1"
-    new = requests.get(f"{base}/domains", headers=h, timeout=60, params={
-        "select": "id,domain", "scan_enabled": "eq.true", "created_at": f"gte.{QUALITY_SINCE}", "limit": "100000"}).json()
-    if not new:
-        print("no new stores to check"); return 0
-    ids = [d["id"] for d in new]
-    scanned: set[int] = set()
-    have: dict[int, int] = {}
-    for i in range(0, len(ids), 200):
-        part = ",".join(map(str, ids[i:i + 200]))
-        for s in requests.get(f"{base}/scans", headers=h, timeout=60, params={
-                "select": "domain_id", "domain_id": f"in.({part})", "status": "in.(complete,partial)", "limit": "100000"}).json():
-            scanned.add(s["domain_id"])
-        for f in requests.get(f"{base}/publishable_facts", headers=h, timeout=60, params={
-                "select": "domain_id,fact_key", "domain_id": f"in.({part})", "status": "in.(observed,not_offered)",
-                "fact_key": f"in.({','.join(KEY_FACTS)})", "limit": "100000"}).json():
-            have[f["domain_id"]] = have.get(f["domain_id"], 0) + 1
+    new = db.get_all("domains", {"select": "id,domain", "scan_enabled": "eq.true", "created_at": f"gte.{QUALITY_SINCE}", "order": "id"})
+    # Stores this rule switched off earlier come back once a later scan gives them enough key facts (only this rule's
+    # switch-offs: stores off for their terms or any other reason are never switched back on here).
+    gated = db.get_all("domains", {"select": "id,domain", "scan_enabled": "eq.false", "last_scan_error": f"eq.{REASON}",
+                                   "created_at": f"gte.{QUALITY_SINCE}", "order": "id"})
+    scanned, have = key_fact_counts([d["id"] for d in new + gated])
     off = [d for d in new if d["id"] in scanned and have.get(d["id"], 0) < MIN_KEY_FACTS]
+    back = [d for d in gated if have.get(d["id"], 0) >= MIN_KEY_FACTS]
     kept = sum(1 for d in new if d["id"] in scanned) - len(off)
-    print(f"{len(new)} new stores, {len(scanned)} scanned: {kept} meet the rule, {len(off)} switched off", flush=True)
+    print(f"{len(new)} new stores, {sum(1 for d in new if d['id'] in scanned)} scanned: {kept} meet the rule, "
+          f"{len(off)} switched off; {len(back)} of {len(gated)} earlier switch-offs now meet it and are switched back on", flush=True)
     if not dry:
-        for i in range(0, len(off), 200):
-            part = ",".join(str(d["id"]) for d in off[i:i + 200])
-            r = requests.patch(f"{base}/domains?id=in.({part})", headers=h, timeout=60,
-                               json={"scan_enabled": False, "last_scan_error": REASON})
-            r.raise_for_status()
+        for rows, patch in ((off, {"scan_enabled": False, "last_scan_error": REASON}),
+                            (back, {"scan_enabled": True, "last_scan_error": None})):
+            for i in range(0, len(rows), 200):
+                part = ",".join(str(d["id"]) for d in rows[i:i + 200])
+                r = requests.patch(f"{base}/domains?id=in.({part})", headers=h, timeout=60, json=patch)
+                r.raise_for_status()
     return 0
 
 
