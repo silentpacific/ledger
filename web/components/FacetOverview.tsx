@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
+import { facetAnswers } from "@/lib/answers";
 import Header from "@/components/Header";
 import SortTable, { type SortRow } from "@/components/SortTable";
 import DotRows from "@/components/DotRows";
@@ -22,10 +24,11 @@ const heat = (vals: number[], v: number) => {
 
 /** The redesigned overview for a kind of list (payment options, technologies, platforms, policies), in the Industries page's style:
  * a headline from the data, key figures, a heat-map scorecard by industry, overall bars, where the leader is strongest, and cards. */
-export default function FacetOverview({ kind, eyebrow, title, lede, headline, m, figs, side, changes, crumb }: {
+export default async function FacetOverview({ kind, eyebrow, title, lede, headline, m, figs, side, changes, crumb }: {
   kind: string; eyebrow: string; title: string; lede: string; headline: string; m: Matrix; figs: [string, string, string][];
   side?: { title: string; sub: string; body: React.ReactNode }; changes?: ChangeLine[]; crumb: string;
 }) {
+  const ans = await facetAnswers(kind);
   const rows = m.rows.filter((r) => r.n > 0);
   const table: SortRow[] = rows.map((r) => ({ id: r.slug, cells: {
     industry: { text: r.name, sort: r.name, href: `${KIND_HOME[kind]}?industry=${r.slug}` },
@@ -43,6 +46,7 @@ export default function FacetOverview({ kind, eyebrow, title, lede, headline, m,
           <p className="h-eye">{eyebrow}</p>
           <h1 style={{ margin: 0, fontSize: "clamp(36px, 4vw, 48px)", lineHeight: 1.05, letterSpacing: "-1.6px", fontWeight: 800 }}>{title}</h1>
           <p className="i-stand" style={{ marginTop: 18 }}>{headline}</p>
+          {ans && <KeyFact text={ans.lead} />}
           <p className="h-lede">{lede}</p>
         </section>
 
@@ -113,6 +117,9 @@ export default function FacetOverview({ kind, eyebrow, title, lede, headline, m,
             </div>
           </section>
         )}
+        {ans && <PageFaq faqs={ans.faqs} />}
+        <AboutData path={KIND_HOME[kind]} />
+
       </main>
     </div>
   );

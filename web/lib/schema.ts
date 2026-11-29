@@ -13,7 +13,9 @@ export function siteSchema() {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "Organization", "@id": ORG_ID, name: BRAND, url: SITE_URL, areaServed: "AU",
-        description: "Dated, sourced facts on how Australian online stores sell: policies, prices, promotions, payments and tech." },
+        description: "Dated, sourced facts on how Australian online stores sell: policies, prices, promotions, payments and tech.",
+        logo: { "@type": "ImageObject", url: `${SITE_URL}/apple-icon`, width: 180, height: 180 }, email: "hello@sentientlogs.com",
+        contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "hello@sentientlogs.com", areaServed: "AU", availableLanguage: "en" } },
       { "@type": "WebSite", "@id": WEBSITE_ID, name: BRAND, url: SITE_URL, inLanguage: "en-AU", publisher: { "@id": ORG_ID },
         potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
           "query-input": "required name=search_term_string" } },

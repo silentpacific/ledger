@@ -261,6 +261,12 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
   Vercel settings RESEND_API_KEY and CONTACT_TO are set (CONTACT_TO = Rahul's forms inbox, kept out of this public repo;
   sender forms@sentientlogs.com needs the domain verified in Resend). Every "Suggest a site" submission is saved in
   site_suggestions with its outcome (db/011).
+- Search + AI answers (29 Nov 2026): every overview/industry page has a dated "Key fact" sentence under the headline, a
+  FAQ section with FAQPage data and an "About our data" box with a citation (lib/answers.ts writes them from views.overview,
+  matrix:<kind> and counts; components/Answers.tsx renders them). Store pages get FAQs from their own facts. Generated
+  sharing images (lib/og.tsx; opengraph-image.tsx at the root, industries/[slug], sites/[domain]), favicon (app/icon.tsx,
+  apple-icon.tsx, "SL" mark until a logo), live /llms.txt (app/llms.txt/route.ts), /changes and /pricing in the sitemap.
+  Organization data has logo + email; no address (Rahul, 29 Nov: add later). Never put method details in any of these.
 - Homepage v2 "Questions" (FAQ) section: keep for now; Rahul will most likely ask to remove it before launch (28 Nov).
 - Waiting on Rahul: privacy policy, terms, opt-out response time, a crawler contact email on sentientlogs.com
   (CRAWLER_CONTACT; not his personal one), a logo, lawyer review. (No founder story.)

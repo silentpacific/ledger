@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import SuggestSite from "@/components/SuggestSite";
@@ -122,6 +123,14 @@ export default async function About() {
           <p className="h-lede">We check its terms automatically and add it if they allow it.</p>
           <div style={{ maxWidth: 620, margin: "22px auto 0", textAlign: "left" }}><SuggestSite dark={false} /></div>
         </div></section>
+        <PageFaq faqs={[
+          { q: "What is SentientLogs?", a: `SentientLogs records how Australian online stores sell: returns, delivery, buy now pay later, loyalty, promotions, prices and technology, dated and sourced from each store's own pages, for ${counts.all.toLocaleString("en-AU")} stores across ${counts.industries || 9} industries.` },
+          { q: "Which stores does SentientLogs track?", a: "Online stores selling to Australian shoppers across baby & kids, beauty, electronics, fashion, health, homewares, jewellery, pet and sports & outdoors. More countries are coming." },
+          { q: "How often is the data updated?", a: "Offers and prices weekly; policies, payments and technology monthly. Every fact shows the date it was seen." },
+          { q: "Is SentientLogs free?", a: "Yes, everything is free right now. Paid plans with change history, alerts and exports start in early 2027." },
+        ]} />
+        <AboutData path="/about" />
+
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
 import Header from "@/components/Header";
 import { JsonLd } from "@/components/ui";
 import { pageSchema } from "@/lib/schema";
@@ -93,10 +94,7 @@ export default function Pricing() {
           </div>
         </section>
 
-        <section className="h-band" aria-labelledby="pq-h"><div className="h-col h-sec" style={{ paddingTop: 64, paddingBottom: 72 }}>
-          <h2 id="pq-h" className="h-h2" style={{ fontSize: 30, textAlign: "center" }}>Pricing questions</h2>
-          <div className="pr-faq">{FAQ.map(([q, a]) => <div key={q} className="i-panel"><b>{q}</b><span>{a}</span></div>)}</div>
-        </div></section>
+        <section className="h-band"><div style={{ paddingTop: 40, paddingBottom: 40 }}><PageFaq title="Pricing questions" faqs={FAQ.map(([q, a]) => ({ q, a }))} /></div></section>
       </main>
     </div>
   );

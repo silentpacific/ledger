@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: { default: `${BRAND} – how Australian online stores sell, tracked over time`, template: `%s | ${BRAND}` },
   description: "Dated, sourced facts on Australian ecommerce: returns, shipping, buy now pay later, loyalty, promotions, prices and tech, with every change recorded.",
   openGraph: { siteName: `${BRAND}`, locale: "en_AU", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
