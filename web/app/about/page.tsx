@@ -22,7 +22,7 @@ const WHY: [string, string, string][] = [
   ["Change over time", "One look at a website tells you little. Week after week, the changes add up to how a market competes: who discounts, when and by how much.", "M11 27l6-7 5 4 7-10M24 14h5v5"],
 ];
 const AREAS = ["Who the business is", "Returns and refunds", "Warranty", "Shipping and delivery", "Products and prices", "Promotions", "Payment options",
-  "Technology", "Shopping journey", "Trust and support", "Reviews", "Loyalty", "Content and marketing", "AI-readiness"];
+  "Technology", "Trust and support", "Loyalty", "Content and marketing", "AI-readiness"];
 const WHO: [string, string, string, string][] = [
   ["Ecommerce and marketing teams", "Keep an eye on competitors' offers, policies and promotions without checking every site by hand.", "Compare stores", "/compare"],
   ["Agencies", "Prepare audits, pitches and benchmarks for Australian clients from dated, sourced facts.", "See the benchmarks", "/benchmarks"],
@@ -103,7 +103,7 @@ export default async function About() {
         <div className="h-col">
           <div className="ov-dark" aria-labelledby="cv-h">
             <p className="h-eye" style={{ color: "#FACC15" }}>What we cover</p>
-            <h2 id="cv-h" className="h-h2" style={{ fontSize: 30, color: "#FFFFFF" }}>Fourteen areas of every store, from its own pages.</h2>
+            <h2 id="cv-h" className="h-h2" style={{ fontSize: 30, color: "#FFFFFF" }}>{AREAS.length === 12 ? "Twelve" : AREAS.length} areas of every store, from its own pages.</h2>
             <div className="ab-areas">{AREAS.map((a) => <span key={a}>{a}</span>)}</div>
             <p className="h-lede" style={{ color: "#D1D5DB", marginTop: 22 }}>We read public pages only, follow each site's robots.txt and identify our crawler. Site owners can <Link href="/opt-out" style={{ color: "#FACC15" }}>opt out</Link> at any time.</p>
           </div>
