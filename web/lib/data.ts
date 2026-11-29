@@ -105,7 +105,7 @@ export async function getChanges(days = 90, domains?: string[]): Promise<Change[
 }
 export const getProducts = (domain: string) => rpc<Product[]>("web_products", { p_domain: domain });
 export const suggestSite = (domain: string) => rpc<{ outcome: string; domain?: string }>("web_suggest_site", { p_domain: domain }, false);
-export const sendContact = (a: Record<string, string>) => rpc<{ ok: boolean; error?: string }>("web_contact", a, false);
+export const sendContact = (a: Record<string, string | boolean>) => rpc<{ ok: boolean; error?: string }>("web_contact", a, false);
 
 /** Sites with no industry recorded are the first vertical, jewellery. */
 export const industryOf = (s: { industry?: string | null }) => s.industry || "jewellery";

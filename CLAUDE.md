@@ -253,8 +253,8 @@ Design canvas: https://claude.ai/artifact/NoBzCz8tVCS3vySd9jpf77
 - Methodology page removed 29 Nov 2026 (Rahul: how we collect and check facts is private IP; don't publish method details
   such as two AI reads, quote checks or model names on the site). /methodology redirects to /about; opt-out, privacy and
   terms have their own pages (/opt-out, /privacy, /terms). Contact: hello@sentientlogs.com, Adelaide, ABN 35 340 346 478.
-  Rahul wants to send marketing emails to people who give their email: forms need an unticked opt-in box and the consent
-  stored (needs a schema change, awaiting approval); the privacy page says so.
+  Marketing emails (approved 29 Nov): the contact form has an unticked opt-in box; contact_messages.marketing_consent +
+  consent_at record it (db/012), and the form email shows it. Any future form that collects an email needs the same box.
   Forms (29 Nov): contact + opt-out save to contact_messages, then email via Resend (app/api/contact/route.ts) when the
   Vercel settings RESEND_API_KEY and CONTACT_TO are set (CONTACT_TO = Rahul's forms inbox, kept out of this public repo;
   sender forms@sentientlogs.com needs the domain verified in Resend). Every "Suggest a site" submission is saved in

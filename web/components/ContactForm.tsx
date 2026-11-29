@@ -37,6 +37,13 @@ export default function ContactForm({ kind = "contact", topic }: { kind?: "conta
         <div><label className="lbl" htmlFor="c-co">Company (optional)</label><input id="c-co" name="company" className="field" /></div>
         <div><label className="lbl" htmlFor="c-topic">What's it about?</label><select id="c-topic" name="topic" defaultValue={initialTopic} className="field">{TOPICS.map((t) => <option key={t}>{t}</option>)}</select></div>
         <div style={{ gridColumn: "1 / -1" }}><label className="lbl" htmlFor="c-msg">Message</label><textarea id="c-msg" name="message" rows={6} required className="field" /></div>
+        <div style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: 8 }}>
+          <label htmlFor="c-consent" style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14, lineHeight: 1.45, cursor: "pointer" }}>
+            <input id="c-consent" name="consent" type="checkbox" value="yes" style={{ width: 18, height: 18, marginTop: 1, flex: "none", accentColor: "#0F172A" }} />
+            Email me SentientLogs news, product updates and offers. Unsubscribe any time.
+          </label>
+          <span className="small muted">We'll use your details to reply to your message. If you tick the box, we'll also send you emails about SentientLogs; every one has an unsubscribe link. See our <a href="/privacy">privacy policy</a>.</span>
+        </div>
       </>}
       <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
         <span className="small muted">{state === "error" ? <span style={{ color: "#9A2A1A" }}>{err}</span> : kind === "opt_out" ? "We'll confirm by email." : "If a fact looks wrong, include the store and the page."}</span>
