@@ -24,3 +24,8 @@ export async function findStores(q: string, limit = 12, signal?: AbortSignal): P
   const r = await rpcClient<{ rows: StoreHit[] }>("web_site_list", { p_words: w, p_limit: limit }, signal);
   return r.rows;
 }
+
+/** The first stores of one industry, in name order, with how many there are (Compare picker browsing). */
+export async function storesInIndustry(industry: string, limit = 50, signal?: AbortSignal): Promise<{ rows: StoreHit[]; total: number }> {
+  return rpcClient<{ rows: StoreHit[]; total: number }>("web_site_list", { p_industry: industry, p_limit: limit }, signal);
+}

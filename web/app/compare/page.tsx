@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import ComingSoon from "@/components/ComingSoon";
-import { getPromotions, getSitesIn, getView, Site } from "@/lib/data";
+import { getCounts, getPromotions, getSitesIn, getView, Site } from "@/lib/data";
 import type { Ref } from "@/lib/views";
 import SitePicker from "@/components/SitePicker";
 import { industryName } from "@/lib/industries";
@@ -28,6 +28,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
   asked = [...new Set(asked)].slice(0, 5);
   const [sites, promos, cv, medians] = await Promise.all([getSitesIn(asked), asked.length ? getPromotions(asked) : Promise.resolve([]),
     getView<{ suggestions: { name: string; sites: Ref[] }[] }>("compare"), getView<Record<string, Record<string, number | null>>>("medians")]);
+  const counts = await getCounts();
   const onlyDiff = sp.diff === "1";
   const href = (diff: boolean) => `/compare?${new URLSearchParams({ sites: sites.map((s) => s.domain).join(","), ...(diff ? { diff: "1" } : {}) })}#lines`;
 
@@ -108,7 +109,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
           <p className="h-eye">Compare</p>
           <h1 style={{ margin: 0, fontSize: "clamp(36px, 4vw, 48px)", lineHeight: 1.05, letterSpacing: "-1.6px", fontWeight: 800 }}>Compare stores side by side</h1>
           <p className="h-lede" style={{ margin: "14px auto 0", fontSize: 18 }}>Add up to five stores from any industry. We line up their returns, shipping, payments and loyalty, and mark the best for shoppers on each line.</p>
-          <div className="cmp-pick"><SitePicker chosen={sites.map((s) => ({ domain: s.domain, name: siteName(s) }))} /></div>
+          <div className="cmp-pick"><SitePicker chosen={sites.map((s) => ({ domain: s.domain, name: siteName(s) }))} counts={counts.ind} /></div>
         </section>
 
         {sites.length === 0 && (
