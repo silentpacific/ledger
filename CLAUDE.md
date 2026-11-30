@@ -328,6 +328,9 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   (run.py --shard i/4, stable crc32 split), each with a quarter of the budget and --batch. Artifacts scan-output-<shard>.
   30 Nov: GitHub's Monday schedule didn't fire; the Cyber Monday weekly ran by hand (46343093454 cancelled after the
   bug was found, 121 stores stored; rerun 46353189406 sharded).
+- Safeguards (30 Nov): back-up crons Mon 04:13 and 1st 05:17 UTC run only if no scan.yml run (not cancelled) started that
+  day; a coverage job after every all-stores run fails the workflow (GitHub emails Rahul) if <90% of switched-on stores
+  got a scan_costs row (coverage_check.py).
 - Next economy step: weekly promotion reads (homepage + promo pages) have no unchanged-page reuse yet.
 - Later: country rules before going global (EU database right, privacy laws, currencies), refine the cost index
   labour estimates after a few weeks, update the spec doc with 27 Nov decisions (batch mode, unchanged pages,
