@@ -59,10 +59,22 @@ export default async function Changes({ searchParams }: {
   };
   const storeOpts = [...new Map(inPeriod.map((i) => [i.domain, i.site])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const offersStarted = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Started")).length;
-  const policyMoves = inPeriod.filter((i) => i.tag !== "Offers").length;
+  const offersEnded = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Ended")).length;
+  const others = byKind.filter(([g, n]) => g !== "Offers" && n > 0);
+  const n_ = (x: number) => x.toLocaleString("en-AU");
+  const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const moves = [
+    offersStarted ? `${n_(offersStarted)} started ${offersStarted === 1 ? "an offer" : "offers"}` : "",
+    offersEnded ? `${n_(offersEnded)} ended ${offersEnded === 1 ? "one" : "offers"}` : "",
+    ...others.map(([g, n]) => `${n_(n)} ${n === 1 ? "change" : "changes"} to ${g.toLowerCase()}`),
+  ].filter(Boolean);
+  const when = period.value === "week" ? "This week" : `In the ${period.label.toLowerCase()}`;
   const lead = inPeriod.length
-    ? `${period.label === "This week" ? "This week" : `In the ${period.label.toLowerCase()}`}, ${plural(stores, "store", "stores")} changed something: ${plural(offersStarted, "store started an offer", "stores started offers")} and there ${policyMoves === 1 ? "was" : "were"} ${plural(policyMoves, "change", "changes")} to payments, shipping, returns, warranty, loyalty or technology.`
+    ? `${when}, ${plural(stores, "store", "stores")} changed something: ${list(moves)}.`
     : "Nothing has changed in this period yet. Offers and payments are checked every week; shipping, returns, warranty, loyalty and technology every month.";
+  const keyFact = inPeriod.length
+    ? `${period.value === "week" ? `In the week to ${asOf}` : `In the ${period.label.toLowerCase()} to ${asOf}`}, ${plural(stores, ind ? `${ind.toLowerCase()} store` : "Australian online store", ind ? `${ind.toLowerCase()} stores` : "Australian online stores")} tracked by SentientLogs changed something: ${list(moves)}.`
+    : "";
 
   return (
     <div className="h ov i-page">
@@ -73,7 +85,7 @@ export default async function Changes({ searchParams }: {
           <p className="h-eye">What changed{ind ? ` · ${ind}` : ""}</p>
           <h1 style={{ margin: 0, fontSize: "clamp(36px, 4vw, 48px)", lineHeight: 1.05, letterSpacing: "-1.6px", fontWeight: 800 }}>What changed at {where}</h1>
           <p className="i-stand" style={{ marginTop: 18 }}>{lead}</p>
-          {inPeriod.length > 0 && <KeyFact text={`As of ${asOf}, ${lead.charAt(0).toLowerCase()}${lead.slice(1)} (SentientLogs)`} />}
+          {keyFact && <KeyFact text={keyFact} />}
           <p className="h-lede">Offers and payment options are checked every week; shipping, returns, warranty, loyalty and technology every month. Each change shows what the store said before and what it says now.</p>
         </section>
 
