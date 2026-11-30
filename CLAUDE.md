@@ -319,6 +319,10 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   round over budget sends the sites that fit, in order, instead of stopping the run (exit 3 still emails).
 - Database size 30 Nov: 222 MB of the free 500 MB (observations 84 MB, scans 42 MB, products 34 MB). Watch growth after
   each weekly scan; options when near the cap: store only changed observations, trim old raw payloads, Supabase Pro.
+- Weekly snapshots (db/013, Rahul approved 30 Nov): build-views.ts saves counts, medians, overview, industries and
+  matrix:<kind> to web_view_snapshots under the week's Monday (UTC), overwritten within the week; service role only.
+  Week 2026-11-23 = copy of the figures published before the 30 Nov Cyber Monday scan. Store counts grew a lot that
+  week, so aggregate "since last week" moves partly reflect new stores: compare like-for-like or use change_events.
 - Next economy step: weekly promotion reads (homepage + promo pages) have no unchanged-page reuse yet.
 - Later: country rules before going global (EU database right, privacy laws, currencies), refine the cost index
   labour estimates after a few weeks, update the spec doc with 27 Nov decisions (batch mode, unchanged pages,
