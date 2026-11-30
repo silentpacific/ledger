@@ -225,7 +225,8 @@ function weekly(all: Site[], promosAll: Promo[], changes: Change[], scope: strin
     newOffers: newStores.size, endedOffers: endedStores.size,
     changes: ch.length, changedStores: new Set(ch.map((c) => c.domain)).size,
     byCat: [...cats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
-    newlyTracked: subset.filter((s) => now - at(s.first_scanned_at) < 7 * DAY).length,
+    // stores scanned this week for the first time only: they join the comparison after their next scan
+    newlyTracked: subset.filter((s) => now - latest.get(s.domain)! < 7 * DAY).length - compared.length,
   };
 }
 export type Weekly = ReturnType<typeof weekly>;
