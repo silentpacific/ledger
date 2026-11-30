@@ -7,7 +7,7 @@ import IndustryFilter from "@/components/IndustryFilter";
 import FilterSelect from "@/components/FilterSelect";
 import ComingSoon from "@/components/ComingSoon";
 import { getCounts, getView } from "@/lib/data";
-import { dateAU, dayKey } from "@/lib/format";
+import { CHANGE_GROUPS, GROUP_CADENCE, dateAU } from "@/lib/format";
 import { industryName } from "@/lib/industries";
 import { FEED_MAX, type FeedItem, type Ref } from "@/lib/views";
 import { pageSchema } from "@/lib/schema";
@@ -15,152 +15,135 @@ import { JsonLd } from "@/components/ui";
 import "../home.css";
 
 export const revalidate = 3600;
-export const metadata = { title: "What changed", description: "Every confirmed change at Australian online stores, with what it said before and what it says now: shipping, returns, payments, loyalty and offers.", alternates: { canonical: "/changes" } };
+export const metadata = {
+  title: "What changed",
+  description: "Which Australian online stores changed their offers, payment options, shipping, returns, warranty, loyalty or technology, week by week, with what they said before and after.",
+  alternates: { canonical: "/changes" },
+};
 
-type Summary = { changes: number; stores: number; key: number; offers: number; byCat: [string, number][]; keys: FeedItem[] };
-type FeedView = { items: FeedItem[]; total: number; stores: Ref[]; summary?: Summary };
+type FeedView = { items: FeedItem[]; total: number; stores: Ref[] };
 
 const PER = 50;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const DAY = 864e5;
+// 30 Nov 2026 redesign: a table of what changed in a period (this week by default), filterable by industry, kind and store
+const PERIODS = [
+  { value: "week", label: "This week", days: 7 },
+  { value: "month", label: "Last 30 days", days: 30 },
+  { value: "60", label: "Last 60 days", days: 60 },
+] as const;
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
 
-export default async function Changes({ searchParams }: { searchParams: Promise<{ f?: string; industry?: string; site?: string; fp?: string; key?: string }> }) {
-  const { f = "all", industry, site, fp, key } = await searchParams;
+export default async function Changes({ searchParams }: {
+  searchParams: Promise<{ f?: string; industry?: string; site?: string; fp?: string; p?: string }>;
+}) {
+  const { f, industry, site, fp, p = "week" } = await searchParams;
   const [fv, counts] = await Promise.all([getView<FeedView>(`feed:${industry || "all"}`), getCounts()]);
   const feed = fv ?? { items: [], total: 0, stores: [] };
-  const sm: Summary = feed.summary ?? { changes: 0, stores: 0, key: 0, offers: 0, byCat: [], keys: [] };
+  const period = PERIODS.find((x) => x.value === p) ?? PERIODS[0];
+  const since = Date.now() - period.days * DAY;
+  const inPeriod = feed.items.filter((i) => new Date(i.at).getTime() >= since);
+  const kind = CHANGE_GROUPS.find((g) => g.toLowerCase() === (f || "").toLowerCase());
+  const items = inPeriod.filter((i) => !site || i.domain === site).filter((i) => !kind || i.tag === kind);
+  const byKind = CHANGE_GROUPS.map((g) => [g, inPeriod.filter((i) => i.tag === g).length] as const);
+  const stores = new Set(inPeriod.map((i) => i.domain)).size;
   const ind = industry ? industryName(industry) : "";
-
-  const keyOnly = key === "1";
-  const items = feed.items
-    .filter((i) => !site || i.domain === site)
-    .filter((i) => f === "all" || (f === "promotion" ? i.offer : i.tag.toLowerCase() === f))
-    .filter((i) => !keyOnly || i.sig === "High");
-  const pages = Math.max(1, Math.ceil(items.length / PER)), page = Math.min(Math.max(1, Number(fp) || 1), pages);
-  const q = (o: Record<string, string | undefined>) => {
-    const all = { f: f === "all" ? undefined : f, industry, site, key: keyOnly ? "1" : undefined, ...o };
-    const p = new URLSearchParams(Object.entries(all).filter(([, x]) => x) as [string, string][]).toString();
-    return `/changes${p ? `?${p}` : ""}#feed`;
-  };
-  const days = new Map<string, FeedItem[]>();
-  items.slice((page - 1) * PER, page * PER).forEach((i) => { const k = dayKey(i.at); days.set(k, [...(days.get(k) || []), i]); });
-  const kinds = [{ value: "", label: "Any" }, ...sm.byCat.map(([t, n]) => ({ value: t.toLowerCase(), label: `${t} (${n})` })),
-    ...(sm.offers ? [{ value: "promotion", label: `Offers (${sm.offers})` }] : [])];
-  const { asOf } = await base();
-  const topCat = sm.byCat[0]?.[0], maxCat = sm.byCat[0]?.[1] || 1;
   const where = ind ? `${ind.toLowerCase()} stores` : "Australian online stores";
+  const { asOf } = await base();
 
-  const figs: [string, string][] = [
-    [String(sm.changes), sm.changes === 1 ? "confirmed change" : "confirmed changes"],
-    [String(sm.stores), sm.stores === 1 ? "store changed something" : "stores changed something"],
-    [String(sm.key), sm.key === 1 ? "change to a key fact" : "changes to key facts"],
-    [String(sm.offers), sm.offers === 1 ? "offer seen this week" : "offers seen this week"],
-    [String(ind ? counts.ind?.[industry!] ?? 0 : counts.all), "stores watched"],
-  ];
+  const pages = Math.max(1, Math.ceil(items.length / PER)), page = Math.min(Math.max(1, Number(fp) || 1), pages);
+  const keep = { p: p === "week" ? undefined : p, f: kind?.toLowerCase(), industry, site };
+  const q = (o: Record<string, string | undefined>) => {
+    const all = { ...keep, ...o };
+    const s = new URLSearchParams(Object.entries(all).filter(([, x]) => x) as [string, string][]).toString();
+    return `/changes${s ? `?${s}` : ""}#feed`;
+  };
+  const storeOpts = [...new Map(inPeriod.map((i) => [i.domain, i.site])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const offersStarted = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Started")).length;
+  const policyMoves = inPeriod.filter((i) => i.tag !== "Offers").length;
+  const lead = inPeriod.length
+    ? `${period.label === "This week" ? "This week" : `In the ${period.label.toLowerCase()}`}, ${plural(stores, "store", "stores")} changed something: ${plural(offersStarted, "offer started", "offers started")} and ${plural(policyMoves, "change", "changes")} to payments, shipping, returns, warranty, loyalty or technology.`
+    : "Nothing has changed in this period yet. Offers and payments are checked every week; shipping, returns, warranty, loyalty and technology every month.";
 
   return (
     <div className="h ov i-page">
       <Header />
       <JsonLd data={pageSchema({ type: "CollectionPage", name: "What changed at Australian online stores", path: "/changes", crumbs: [["What changed"]] })} />
       <main>
-        <section className="h-col" style={{ paddingTop: 48, paddingBottom: 32 }}>
+        <section className="h-col" style={{ paddingTop: 48, paddingBottom: 24 }}>
           <p className="h-eye">What changed{ind ? ` · ${ind}` : ""}</p>
           <h1 style={{ margin: 0, fontSize: "clamp(36px, 4vw, 48px)", lineHeight: 1.05, letterSpacing: "-1.6px", fontWeight: 800 }}>What changed at {where}</h1>
-          <p className="i-stand" style={{ marginTop: 18 }}>{sm.changes
-            ? `${plural(sm.changes, "confirmed change", "confirmed changes")} at ${plural(sm.stores, "store", "stores")} in the last 60 days.${topCat ? ` ${topCat} changed most.` : ""}`
-            : "No confirmed changes in the last 60 days yet. They appear after the weekly scans."}</p>
-          {sm.changes > 0 && <KeyFact text={`As of ${asOf}, SentientLogs recorded ${plural(sm.changes, "confirmed change", "confirmed changes")} at ${plural(sm.stores, "Australian online store", "Australian online stores")} in the last 60 days${topCat ? `; ${topCat.toLowerCase()} changed most often` : ""}.`} />}
-          <p className="h-lede">Each change shows what the store said before and what it says now. Filter by industry or kind of change, or open a store for its full history.</p>
+          <p className="i-stand" style={{ marginTop: 18 }}>{lead}</p>
+          {inPeriod.length > 0 && <KeyFact text={`As of ${asOf}, ${lead.charAt(0).toLowerCase()}${lead.slice(1)} (SentientLogs)`} />}
+          <p className="h-lede">Offers and payment options are checked every week; shipping, returns, warranty, loyalty and technology every month. Each change shows what the store said before and what it says now.</p>
         </section>
 
-        <section className="h-col" style={{ paddingBottom: 56 }}>
-          <div className="i-figs">{figs.map(([a, b]) => <div key={b} className="i-fig"><b>{a}</b><span>{b}</span></div>)}</div>
-        </section>
+        <ThisWeek scope={industry || "all"} link={false} />
 
-        <ThisWeek scope={industry || "all"} />
-
-        <div className="h-col">
-          <div className="ov-dark" aria-labelledby="km-h">
-            <p className="h-eye" style={{ color: "#FACC15" }}>Key moves</p>
-            <h2 id="km-h" className="h-h2" style={{ fontSize: 28, color: "#FFFFFF" }}>{sm.keys.length
-              ? `${sm.keys.length === 1 ? "The latest change" : `The latest ${sm.keys.length} changes`} shoppers will notice.`
-              : "No key facts have changed yet."}</h2>
-            <p className="h-lede" style={{ color: "#D1D5DB" }}>Key facts are the returns window, change of mind, free-shipping minimum, delivery fee, buy now pay later and loyalty programme.</p>
-            {sm.keys.length > 0 && (
-              <div className="ch-keys">
-                {sm.keys.map((k, n) => (
-                  <Link key={n} href={`/sites/${k.domain}`} className="ch-key">
-                    <span className="ch-meta">{k.ind} · {dateAU(k.at, { day: "numeric", month: "short" })}</span>
-                    <b>{k.site}</b>
-                    <span className="ch-what">{k.text}</span>
-                    {k.from && k.to && <span className="ch-ft"><s>{k.from}</s><em>to</em><mark>{k.to}</mark></span>}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <section id="feed" className="h-col" style={{ paddingTop: 56, paddingBottom: 48 }}>
-          <IndustryFilter path="/changes" counts={counts} industry={industry} keep={{ f: f === "all" ? undefined : f, key: keyOnly ? "1" : undefined }}
+        <section id="feed" className="h-col" style={{ paddingTop: 24, paddingBottom: 48 }}>
+          <nav className="ch-periods" aria-label="Period">
+            {PERIODS.map((x) => (
+              <Link key={x.value} scroll={false} href={q({ p: x.value === "week" ? undefined : x.value, fp: undefined })}
+                className={x.value === period.value ? "on" : ""} aria-current={x.value === period.value ? "page" : undefined}>{x.label}</Link>
+            ))}
+          </nav>
+          <IndustryFilter path="/changes" counts={counts} industry={industry} keep={{ p: keep.p, f: keep.f }}
             extra={<>
-              <FilterSelect label="Kind of change" param="f" value={f === "all" ? "" : f} path="/changes" query={{ industry, site, key: keyOnly ? "1" : undefined, f: f === "all" ? undefined : f }}
-                options={kinds} width={200} />
-              <FilterSelect label="Store" param="site" value={site} path="/changes" query={{ industry, site, key: keyOnly ? "1" : undefined, f: f === "all" ? undefined : f }}
-                options={[{ value: "", label: `Any (${feed.stores.length})` }, ...feed.stores.map((s) => ({ value: s.domain, label: s.name }))]} width={220} />
-              <Link scroll={false} href={q({ key: keyOnly ? undefined : "1", fp: undefined })} className={`ch-toggle${keyOnly ? " on" : ""}`} aria-pressed={keyOnly}>
-                <i aria-hidden="true" />Key facts only
-              </Link>
+              <FilterSelect label="Kind of change" param="f" value={kind?.toLowerCase() ?? ""} path="/changes" query={{ ...keep, f: kind?.toLowerCase() }}
+                options={[{ value: "", label: `Any (${inPeriod.length})` }, ...byKind.filter(([, n]) => n).map(([g, n]) => ({ value: g.toLowerCase(), label: `${g} (${n})` }))]} width={200} />
+              <FilterSelect label="Store" param="site" value={site} path="/changes" query={keep}
+                options={[{ value: "", label: `Any (${storeOpts.length})` }, ...storeOpts.map(([domain, name]) => ({ value: domain, label: name }))]} width={220} />
             </>} />
 
+          <div className="ch-kinds" role="list">
+            {byKind.map(([g, n]) => (
+              <Link role="listitem" key={g} scroll={false} href={q({ f: kind === g ? undefined : g.toLowerCase(), fp: undefined })} className={`ch-kind${kind === g ? " on" : ""}${n ? "" : " zero"}`}>
+                <b>{n.toLocaleString("en-AU")}</b><span>{g}</span><small>checked {GROUP_CADENCE[g]}</small>
+              </Link>
+            ))}
+          </div>
+
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 12, marginTop: 28 }}>
-            <h2 className="h-h2" style={{ margin: 0, fontSize: 24 }}>{plural(items.length, "item", "items")}{keyOnly ? " · key facts" : ""}</h2>
+            <h2 className="h-h2" style={{ margin: 0, fontSize: 24 }}>{plural(items.length, "change", "changes")}{kind ? ` · ${kind.toLowerCase()}` : ""}{site ? ` · ${storeOpts.find(([d]) => d === site)?.[1] ?? site}` : ""}</h2>
             <ComingSoon label="Alert me on changes" />
           </div>
 
-          {days.size === 0 && <p className="h-lede" style={{ marginTop: 20 }}>Nothing matches these filters yet. Try a wider industry or "Any" kind; new changes appear after each weekly scan.</p>}
-          {[...days.entries()].map(([day, list]) => (
-            <div key={day}>
-              <p className="ch-day">{dateAU(day + "T12:00:00", { weekday: "long", day: "numeric", month: "long" })}</p>
-              {list.map((i, n) => (
-                <div key={n} className="ch-item">
-                  <div><Link href={`/sites/${i.domain}`} className="ch-store">{i.site}</Link><span className="ch-sub">{i.ind}</span></div>
-                  <div><p className="ch-text">{i.text}</p><span className="ch-sub">{i.tag} · {i.when}{i.sig === "High" && !i.offer ? " · key fact" : ""}</span></div>
-                  <div className="ch-vals">{i.from && i.to && !i.offer ? <><s>{i.from}</s><span aria-hidden="true">→</span><mark>{i.to}</mark></> : null}</div>
-                </div>
-              ))}
-            </div>
-          ))}
+          {items.length === 0
+            ? <p className="h-lede" style={{ marginTop: 20 }}>Nothing matches these filters in this period. Try a longer period, another kind of change or all industries.</p>
+            : (
+              <div className="ch-table-wrap">
+                <table className="t ch-table">
+                  <thead><tr><th>Store</th><th>Kind</th><th>What changed</th><th>Before</th><th>Now</th><th>Seen</th></tr></thead>
+                  <tbody>
+                    {items.slice((page - 1) * PER, page * PER).map((i, n) => (
+                      <tr key={n}>
+                        <td><Link href={`/sites/${i.domain}`} className="ch-store">{i.site}</Link>{!industry && <span className="ch-sub">{i.ind}</span>}</td>
+                        <td><Link scroll={false} href={q({ f: i.tag.toLowerCase(), fp: undefined })} className="ch-tag">{i.tag}</Link></td>
+                        <td>{i.text}</td>
+                        <td>{i.from && !i.offer ? <s>{i.from}</s> : ""}</td>
+                        <td>{i.to && !i.offer ? <mark>{i.to}</mark> : ""}</td>
+                        <td className="ch-date">{dateAU(i.at, { day: "numeric", month: "short" })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           {pages > 1 && (
-            <nav aria-label="Feed pages" style={{ display: "flex", gap: 10, justifyContent: "center", alignItems: "center", marginTop: 28, flexWrap: "wrap" }}>
+            <nav aria-label="Pages" style={{ display: "flex", gap: 10, justifyContent: "center", alignItems: "center", marginTop: 28, flexWrap: "wrap" }}>
               <span style={{ fontSize: 14, color: "#64748B" }}>{(page - 1) * PER + 1}–{Math.min(page * PER, items.length)} of {items.length}</span>
               {page > 1 && <Link scroll={false} className="h-btn" style={{ height: 42 }} href={q({ fp: page > 2 ? String(page - 1) : undefined })} rel="prev">Newer</Link>}
               {page < pages && <Link scroll={false} className="h-btn" style={{ height: 42 }} href={q({ fp: String(page + 1) })} rel="next">Older</Link>}
             </nav>
           )}
-          {feed.total > FEED_MAX && <p style={{ textAlign: "center", fontSize: 13, color: "#64748B", marginTop: 14 }}>Showing the latest {FEED_MAX} of {feed.total}. Each store's page has its full history.</p>}
+          {feed.total > FEED_MAX && <p style={{ textAlign: "center", fontSize: 13, color: "#64748B", marginTop: 14 }}>Showing the latest {FEED_MAX.toLocaleString("en-AU")} changes. Each store's page has its full history.</p>}
         </section>
 
-        {sm.byCat.length > 0 && (
-          <section className="h-band" aria-labelledby="bk-h"><div className="h-col h-sec" style={{ paddingTop: 64, paddingBottom: 72 }}>
-            <p className="h-eye">By kind of change</p>
-            <h2 id="bk-h" className="h-h2" style={{ fontSize: 30 }}>{topCat} changes most often.</h2>
-            <p className="h-lede">Confirmed changes in the last 60 days, by what changed.</p>
-            <div className="i-panel ch-bars">
-              {sm.byCat.map(([t, n]) => (
-                <Link key={t} scroll={false} href={q({ f: t.toLowerCase(), fp: undefined })} className="ch-bar">
-                  <span>{t}</span><span className="ch-track"><i style={{ width: `${Math.max(2, (100 * n) / maxCat)}%` }} /></span><b>{n}</b>
-                </Link>
-              ))}
-            </div>
-          </div></section>
-        )}
         <PageFaq faqs={[
-          { q: "How often do Australian online stores change their policies?", a: sm.changes ? `In the last 60 days, ${plural(sm.stores, "store", "stores")} of the ${counts.all.toLocaleString("en-AU")} we track changed something we record, ${plural(sm.key, "change", "changes")} of them to a key fact such as the returns window or free-shipping minimum (SentientLogs, ${asOf}).` : `We started tracking recently; changes appear here as the weekly scans find them (SentientLogs, ${asOf}).` },
-          { q: "What do Australian online stores change most often?", a: sm.byCat.length ? `${sm.byCat.slice(0, 3).map(([t, n]) => `${t} (${n})`).join(", ")} in the last 60 days (SentientLogs, ${asOf}).` : "Changes are grouped by kind here once the weekly scans find them." },
-          { q: "How can I see what a store changed?", a: "Open the store's page: its change history lists each change with the date and what it said before and after." },
+          { q: "Which Australian online stores changed their offers this week?", a: offersStarted ? `${plural(offersStarted, "offer", "offers")} started at stores SentientLogs tracks in the period shown; the table on this page lists each store and offer (SentientLogs, ${asOf}).` : `None in the period shown yet (SentientLogs, ${asOf}).` },
+          { q: "How often are stores checked for changes?", a: "Offers and payment options every week; shipping, returns, warranty, loyalty and technology every month." },
+          { q: "How can I follow one store?", a: "Pick it in the Store filter above, or open the store's page: its change history lists every change with the date and what it said before and after." },
         ]} />
         <AboutData path="/changes" />
-
       </main>
     </div>
   );
