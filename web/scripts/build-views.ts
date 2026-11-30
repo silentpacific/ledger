@@ -102,7 +102,7 @@ async function main() {
   await saveSnapshot(url, key, views);
 }
 // Weekly copy of the headline figures (db/013), kept so pages can show "since last week". Same week = overwritten.
-const SNAPSHOT_KEYS = (k: string) => ["counts", "medians", "overview", "industries"].includes(k) || k.startsWith("matrix:");
+const SNAPSHOT_KEYS = (k: string) => ["counts", "medians", "overview", "industries"].includes(k) || k.startsWith("matrix:") || k.startsWith("weekly:");
 function weekOf(d: Date): string {
   const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   m.setUTCDate(m.getUTCDate() - ((m.getUTCDay() + 6) % 7));

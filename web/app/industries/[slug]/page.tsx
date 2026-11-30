@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThisWeek } from "@/components/ThisWeek";
 import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
 import { industryAnswers } from "@/lib/answers";
 import { notFound } from "next/navigation";
@@ -179,6 +180,7 @@ export default async function IndustryPage({ params, searchParams }: { params: P
             <p style={{ margin: "12px 0 0", fontSize: 13, color: "#64748B" }}>"Not stated" means the store doesn't publish it, not that it isn't offered.</p>
           </section>
         </>}
+        <ThisWeek scope={(await params).slug} />
         {ans && <PageFaq faqs={ans.faqs} />}
         <AboutData path={`/industries/${(await params).slug}`} />
 

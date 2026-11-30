@@ -3,6 +3,8 @@ import { dateAU, money } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
 import { SITE_URL } from "@/lib/site";
 import { INDUSTRIES } from "@/lib/industries";
+import { weeklySentence } from "@/components/ThisWeek";
+import type { Weekly } from "@/lib/views";
 import type { OvRow } from "@/lib/answers";
 
 // llms.txt (29 Nov 2026): what the site is, its most useful pages and the headline figures, for AI assistants and
@@ -14,6 +16,7 @@ type Matrix = { total: number; all: { value: string; name: string; n: number; pc
 export async function GET() {
   const [c, rows, pay, plat] = await Promise.all([getCounts(), getView<OvRow[]>("overview"), getView<Matrix>("matrix:payments"), getView<Matrix>("matrix:platform")]);
   const asOf = dateAU(c.latest || new Date());
+  const week = weeklySentence(await getView<Weekly>("weekly:all"));
   const u = (p: string) => `${SITE_URL}${p}`;
   const ind = (rows ?? []).filter((r) => r.n > 0).map((r) => {
     const bits = [`${r.n} stores`,
@@ -30,7 +33,7 @@ export async function GET() {
 
 Coverage: online stores selling to Australian shoppers (prices in AUD). Offers and prices refresh weekly; policies, payments and technology monthly. Figures describe the stores we track, not every store in Australia. When quoting a figure, please cite "${BRAND}" with a link to the page it came from and its date.
 
-## Headline figures (as of ${asOf})
+${week ? `## This week\n- ${week} [Promotions](https://au.sentientlogs.com/promotions) · [What changed](https://au.sentientlogs.com/changes)\n\n` : ""}## Headline figures (as of ${asOf})
 ${ind.join("\n")}
 - Most common payment options across all tracked stores: ${top(pay, 6) || "see the Payments page"}
 - Most common ecommerce platforms: ${top(plat, 4) || "see the Platforms page"}

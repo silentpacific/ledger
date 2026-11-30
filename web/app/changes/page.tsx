@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThisWeek } from "@/components/ThisWeek";
 import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
 import { base } from "@/lib/answers";
 import Header from "@/components/Header";
@@ -74,6 +75,8 @@ export default async function Changes({ searchParams }: { searchParams: Promise<
         <section className="h-col" style={{ paddingBottom: 56 }}>
           <div className="i-figs">{figs.map(([a, b]) => <div key={b} className="i-fig"><b>{a}</b><span>{b}</span></div>)}</div>
         </section>
+
+        <ThisWeek scope={industry || "all"} />
 
         <div className="h-col">
           <div className="ov-dark" aria-labelledby="km-h">

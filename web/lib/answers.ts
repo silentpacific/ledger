@@ -1,3 +1,5 @@
+import { weeklySentence } from "@/components/ThisWeek";
+import type { Weekly } from "./views";
 // Quotable facts and FAQs for each page (29 Nov 2026, for search and AI answers). Everything is written from live data:
 // views.overview (one row per industry), matrix:<kind> (options per kind) and counts. Says WHAT the data shows and how
 // fresh it is, never how facts are collected or checked (Rahul: method details stay private).
@@ -122,6 +124,8 @@ export async function promoAnswers(): Promise<Answers> {
   ];
   if (of && ofLo) faqs.push({ q: "Which industries discount the most?", a: `${of.name} stores are the most likely to be running an offer (${of.offer}%); ${short(ofLo.name)} stores the least (${ofLo.offer}%) (SentientLogs, ${asOf}).` });
   if (bf && bf.bf) faqs.push({ q: "How many Australian online stores ran a Black Friday sale?", a: `${weighted(rows, (r) => r.bf)}% of tracked stores ran a Black Friday promotion; ${short(bf.name)} stores the most (${bf.bf}%) (SentientLogs, ${asOf}).` });
+  const wk = weeklySentence(await getView<Weekly>("weekly:all"));
+  if (wk) faqs.splice(1, 0, { q: "Did more Australian online stores go on sale this week?", a: `${wk} Only stores with an earlier scan are compared (SentientLogs).` });
   faqs.push({ q: "When do Australian online stores run sales?", a: "The promotions calendar on this page shows every offer we've seen, with the date it was first seen and when it ended, by industry." });
   return { lead, faqs };
 }

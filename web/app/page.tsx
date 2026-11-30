@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThisWeek } from "@/components/ThisWeek";
 import Header from "@/components/Header";
 import { JsonLd } from "@/components/ui";
 import Scene from "@/components/home/Scene";
@@ -83,6 +84,8 @@ export default async function Home() {
             ))}
           </div>
         </section>
+
+        <div style={{ paddingTop: 40 }}><ThisWeek /></div>
 
         {h && h.bins.length > 2 && (
           <section className="h-break" aria-labelledby="problem-h"><div className="h-col h-sec">
