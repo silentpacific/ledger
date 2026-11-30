@@ -91,7 +91,7 @@ BATCH_WAIT_SECONDS = 4 * 3600  # per round
 JOB_SECONDS = 330 * 60         # GitHub stops the job at 355 minutes; leave time to store results
 
 
-WARM_WORKERS = 8               # sites fetched at the same time in batch mode (each site still one request at a time)
+WARM_WORKERS = 12              # sites fetched at the same time in batch mode (each site still one request at a time)
 
 
 def warm_up(targets: list[dict], args) -> dict[str, float]:

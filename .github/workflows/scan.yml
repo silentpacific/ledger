@@ -70,12 +70,12 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 355
-    # Runs over every store are split into 4 parallel jobs (30 Nov 2026: one job can't scan ~2,000 stores within
-    # GitHub's 6-hour limit). Domain-list, refusal-recheck and dedupe runs stay one job.
+    # Runs over every store are split into 3 parallel jobs (30 Nov 2026: one job can't scan ~2,000 stores within
+    # GitHub's 6-hour limit; 4 jobs writing at once used up the database's disk allowance, 2 would run past 6 h: round 2 took ~18 s a store). Domain-list, refusal-recheck and dedupe runs stay one job.
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON((github.event.inputs.domain == '' && github.event.inputs.recheck_refusals != 'true' && github.event.inputs.dedupe_promotions != 'true') && '[0,1,2,3]' || '[0]') }}
+        shard: ${{ fromJSON((github.event.inputs.domain == '' && github.event.inputs.recheck_refusals != 'true' && github.event.inputs.dedupe_promotions != 'true') && '[0,1,2]' || '[0]') }}
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -136,10 +136,10 @@ jobs:
             # one run for the whole list, in order, with the spend budget
             python run.py --domain-list "${{ github.event.inputs.domain }}" --mode "$MODE" $DRY $BUDGET
           else
-            # split across the 4 matrix jobs; each gets a quarter of the budget. $DRY carries --batch (it was left off
+            # split across the 3 matrix jobs; each gets a third of the budget. $DRY carries --batch (it was left off
             # here before 30 Nov, so scheduled runs scanned one store at a time at full price)
-            BQ=$(python -c "print(round($B/4, 2))")
-            python run.py --all --shard "${{ matrix.shard }}/4" --mode "$MODE" $DRY --budget $BQ
+            BQ=$(python -c "print(round($B/3, 2))")
+            python run.py --all --shard "${{ matrix.shard }}/3" --mode "$MODE" $DRY --budget $BQ
           fi
       - name: Recheck terms of switched-off sites (monthly run only)
         if: steps.skip.outputs.skip != 'true' && env.skip != 'true' && matrix.shard == 0 && (github.event.schedule == '17 3 1 * *' || github.event.schedule == '17 5 1 * *' || github.event.inputs.recheck_refusals == 'true')

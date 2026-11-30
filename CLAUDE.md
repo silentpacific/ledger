@@ -328,6 +328,10 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   (run.py --shard i/4, stable crc32 split), each with a quarter of the budget and --batch. Artifacts scan-output-<shard>.
   30 Nov: GitHub's Monday schedule didn't fire; the Cyber Monday weekly ran by hand (46343093454 cancelled after the
   bug was found, 121 stores stored; rerun 46353189406 sharded).
+- Disk IO (30 Nov): Supabase warned the free compute's daily Disk IO budget was being used up (4 scan jobs writing at
+  once + page-data rebuilds). Now 3 scan shards (2 would run past 6 h: round 2 took ~18 s a store, DB-bound),
+  WARM_WORKERS 12, page data rebuilt after scans + once a day (19:41 UTC). Real fix pending Rahul's approval: store only
+  changed facts/prices/pages (also cuts growth: one weekly scan took the DB from 222 to 299 MB).
 - Safeguards (30 Nov): back-up crons Mon 04:13 and 1st 05:17 UTC run only if no scan.yml run (not cancelled) started that
   day; a coverage job after every all-stores run fails the workflow (GitHub emails Rahul) if <90% of switched-on stores
   got a scan_costs row (coverage_check.py).
