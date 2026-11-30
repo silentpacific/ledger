@@ -62,6 +62,12 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    # Runs over every store are split into 4 parallel jobs (30 Nov 2026: one job can't scan ~2,000 stores within
+    # GitHub's 6-hour limit). Domain-list, refusal-recheck and dedupe runs stay one job.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON((github.event.inputs.domain == '' && github.event.inputs.recheck_refusals != 'true' && github.event.inputs.dedupe_promotions != 'true') && '[0,1,2,3]' || '[0]') }}
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -108,10 +114,13 @@ jobs:
             # one run for the whole list, in order, with the spend budget
             python run.py --domain-list "${{ github.event.inputs.domain }}" --mode "$MODE" $DRY $BUDGET
           else
-            python run.py --all --mode "$MODE" $BUDGET
+            # split across the 4 matrix jobs; each gets a quarter of the budget. $DRY carries --batch (it was left off
+            # here before 30 Nov, so scheduled runs scanned one store at a time at full price)
+            BQ=$(python -c "print(round($B/4, 2))")
+            python run.py --all --shard "${{ matrix.shard }}/4" --mode "$MODE" $DRY --budget $BQ
           fi
       - name: Recheck terms of switched-off sites (monthly run only)
-        if: steps.skip.outputs.skip != 'true' && (github.event.schedule == '17 3 1 * *' || github.event.inputs.recheck_refusals == 'true')
+        if: steps.skip.outputs.skip != 'true' && matrix.shard == 0 && (github.event.schedule == '17 3 1 * *' || github.event.inputs.recheck_refusals == 'true')
         run: python run.py --recheck-refusals ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
       - name: Merge duplicate promotions
         if: github.event.inputs.dedupe_promotions == 'true'
@@ -120,6 +129,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: scan-output
+          name: scan-output-${{ matrix.shard }}
           path: scan-output/
           retention-days: 14
