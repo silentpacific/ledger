@@ -91,7 +91,7 @@ BATCH_WAIT_SECONDS = 4 * 3600  # per round
 JOB_SECONDS = 330 * 60         # GitHub stops the job at 355 minutes; leave time to store results
 
 
-WARM_WORKERS = 8               # sites fetched at the same time in batch mode (each site still one request at a time)
+WARM_WORKERS = 12              # sites fetched at the same time in batch mode (each site still one request at a time)
 
 
 def warm_up(targets: list[dict], args) -> dict[str, float]:
@@ -158,6 +158,7 @@ def main() -> int:
                     help="merge duplicate promotions already stored (all enabled sites, or --domain)")
     ap.add_argument("--no-ai", action="store_true", help="code-based facts only (no Anthropic calls)")
     ap.add_argument("--batch", action="store_true", help="send AI requests through the half-price Message Batches API")
+    ap.add_argument("--shard", default="", help="i/n: scan only this share of the stores (parallel jobs split one --all run)")
     args = ap.parse_args()
 
     if args.domain:
@@ -196,6 +197,11 @@ def main() -> int:
         pass
     elif args.all:
         targets = db.domains_due(args.limit)
+        if args.shard:  # stable split by domain, so each store always lands in the same shard
+            import zlib
+            i, n = (int(x) for x in args.shard.split("/"))
+            targets = [t for t in targets if zlib.crc32(t["domain"].encode()) % n == i]
+            print(f"shard {i}/{n}: {len(targets)} stores", flush=True)
     else:
         known = {normalise_domain(d["domain"]): d for d in (db.domains_due(100000) if not args.dry_run else [])}
         d = known.get(args.domain, {"domain": args.domain, "homepage_url": f"https://{args.domain}/", "platform": None})

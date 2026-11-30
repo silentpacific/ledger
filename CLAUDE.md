@@ -323,6 +323,22 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   matrix:<kind> to web_view_snapshots under the week's Monday (UTC), overwritten within the week; service role only.
   Week 2026-11-23 = copy of the figures published before the 30 Nov Cyber Monday scan. Store counts grew a lot that
   week, so aggregate "since last week" moves partly reflect new stores: compare like-for-like or use change_events.
+- Sharded scans (30 Nov): scan.yml's --all branch never passed $DRY, so scheduled runs ignored --batch (full price, one
+  store at a time; a 2,151-store weekly job couldn't finish in 6 h). Now runs over every store are 4 matrix jobs
+  (run.py --shard i/4, stable crc32 split), each with a quarter of the budget and --batch. Artifacts scan-output-<shard>.
+  30 Nov: GitHub's Monday schedule didn't fire; the Cyber Monday weekly ran by hand (46343093454 cancelled after the
+  bug was found, 121 stores stored; rerun 46353189406 sharded).
+- Disk IO (30 Nov): Supabase warned the free compute's daily Disk IO budget was being used up (4 scan jobs writing at
+  once + page-data rebuilds). Now 3 scan shards (2 would run past 6 h: round 2 took ~18 s a store, DB-bound),
+  WARM_WORKERS 12, page data rebuilt after scans + once a day (19:41 UTC).
+- Store only changes (db/014, Rahul approved 30 Nov; no trimming of old data): ingest_scan writes a new observation only
+  when status/value differ from the latest row, else sets that row's last_seen_at; current_facts.observed_at =
+  coalesce(last_seen_at, observed_at) ("last seen"); web_changes 'confirmed' uses it; scan_pages only stores changed
+  "own:" fingerprints; raw_payload no longer repeats products and facts. Test 30 Nov (alemais.com full scan): 62 facts ->
+  4 new rows + 58 refreshed, 0 page rows, raw copy 3.3 KB (was ~8.7 KB). DB 299 MB on 30 Nov; expect ~25-30 MB/week.
+- Safeguards (30 Nov): back-up crons Mon 04:13 and 1st 05:17 UTC run only if no scan.yml run (not cancelled) started that
+  day; a coverage job after every all-stores run fails the workflow (GitHub emails Rahul) if <90% of switched-on stores
+  got a scan_costs row (coverage_check.py).
 - Next economy step: weekly promotion reads (homepage + promo pages) have no unchanged-page reuse yet.
 - Later: country rules before going global (EU database right, privacy laws, currencies), refine the cost index
   labour estimates after a few weeks, update the spec doc with 27 Nov decisions (batch mode, unchanged pages,
