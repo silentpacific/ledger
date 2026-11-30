@@ -5,6 +5,7 @@ import { base } from "@/lib/answers";
 import Header from "@/components/Header";
 import IndustryFilter from "@/components/IndustryFilter";
 import FilterSelect from "@/components/FilterSelect";
+import FilterSearch from "@/components/FilterSearch";
 import ComingSoon from "@/components/ComingSoon";
 import { getCounts, getView } from "@/lib/data";
 import { CHANGE_GROUPS, GROUP_CADENCE, dateAU } from "@/lib/format";
@@ -57,7 +58,8 @@ export default async function Changes({ searchParams }: {
     const s = new URLSearchParams(Object.entries(all).filter(([, x]) => x) as [string, string][]).toString();
     return `/changes${s ? `?${s}` : ""}#feed`;
   };
-  const storeOpts = [...new Map(inPeriod.map((i) => [i.domain, i.site])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  // the Store filter lists only stores with a change of the selected kind in the period
+  const storeOpts = [...new Map(inPeriod.filter((i) => !kind || i.tag === kind).map((i) => [i.domain, i.site])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const offersStarted = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Started")).length;
   const offersEnded = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Ended")).length;
   const others = byKind.filter(([g, n]) => g !== "Offers" && n > 0);
@@ -101,14 +103,14 @@ export default async function Changes({ searchParams }: {
           <IndustryFilter path="/changes" counts={counts} industry={industry} keep={{ p: keep.p, f: keep.f }}
             extra={<>
               <FilterSelect label="Kind of change" param="f" value={kind?.toLowerCase() ?? ""} path="/changes" query={{ ...keep, f: kind?.toLowerCase() }}
-                options={[{ value: "", label: `Any (${inPeriod.length})` }, ...byKind.filter(([, n]) => n).map(([g, n]) => ({ value: g.toLowerCase(), label: `${g} (${n})` }))]} width={200} />
-              <FilterSelect label="Store" param="site" value={site} path="/changes" query={keep}
-                options={[{ value: "", label: `Any (${storeOpts.length})` }, ...storeOpts.map(([domain, name]) => ({ value: domain, label: name }))]} width={220} />
+                reset={["site", "fp"]} options={[{ value: "", label: `Any (${inPeriod.length})` }, ...byKind.filter(([, n]) => n).map(([g, n]) => ({ value: g.toLowerCase(), label: `${g} (${n})` }))]} width={200} />
+              <FilterSearch label="Store" param="site" value={site} path="/changes" query={keep}
+                options={storeOpts.map(([domain, name]) => ({ value: domain, label: name }))} width={240} />
             </>} />
 
           <div className="ch-kinds" role="list">
             {byKind.map(([g, n]) => (
-              <Link role="listitem" key={g} scroll={false} href={q({ f: kind === g ? undefined : g.toLowerCase(), fp: undefined })} className={`ch-kind${kind === g ? " on" : ""}${n ? "" : " zero"}`}>
+              <Link role="listitem" key={g} scroll={false} href={q({ f: kind === g ? undefined : g.toLowerCase(), site: undefined, fp: undefined })} className={`ch-kind${kind === g ? " on" : ""}${n ? "" : " zero"}`}>
                 <b>{n.toLocaleString("en-AU")}</b><span>{g}</span><small>checked {GROUP_CADENCE[g]}</small>
               </Link>
             ))}
