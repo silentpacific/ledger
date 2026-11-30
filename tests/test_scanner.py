@@ -1013,3 +1013,32 @@ def test_firecrawl_out_of_credits_stops_further_calls(monkeypatch):
     monkeypatch.setattr(fm.requests, "post", lambda *a, **k: calls.append(1) or R())
     fm.firecrawl_post({"url": "x"})
     assert fm.FIRECRAWL_OUT and not fm.firecrawl_ready() and len(calls) == 1
+
+
+def test_rpc_retries_busy_database(monkeypatch):
+    from ledger_scanner import db, config
+    import time as _t
+    monkeypatch.setattr(config, "SUPABASE_URL", "https://x.supabase.co")
+    monkeypatch.setattr(config, "SUPABASE_SERVICE_KEY", "k")
+    monkeypatch.setattr(_t, "sleep", lambda s: None)
+    calls = []
+
+    class R:
+        def __init__(self, code, text):
+            self.status_code, self.text, self.ok = code, text, code < 400
+        def json(self):
+            return "ok"
+
+    def post(*a, **k):
+        calls.append(1)
+        return R(500, '{"code":"57014"}') if len(calls) < 3 else R(200, '"ok"')
+    monkeypatch.setattr(db.requests, "post", post)
+    assert db._rpc("ingest_scan", {}) == "ok" and len(calls) == 3
+
+    calls.clear()
+    monkeypatch.setattr(db.requests, "post", lambda *a, **k: (calls.append(1), R(400, "bad"))[1])
+    try:
+        db._rpc("ingest_scan", {})
+        assert False
+    except RuntimeError:
+        assert len(calls) == 1  # a real error isn't retried

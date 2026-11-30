@@ -168,7 +168,10 @@ def link_texts(html: str, base: str) -> dict[str, str]:
     soup = BeautifulSoup(html, "lxml")
     out: dict[str, str] = {}
     for a in soup.find_all("a", href=True):
-        href = urljoin(base, a["href"].split("#")[0])
+        try:
+            href = urljoin(base, a["href"].split("#")[0])
+        except ValueError:  # malformed link on the page, e.g. "http://[" (30 Nov 2026: havaianas.com.au)
+            continue
         words = " ".join(a.get_text(" ", strip=True).split())[:80]
         if same_site(href, base) and words and href not in out:
             out[href] = words
@@ -179,7 +182,10 @@ def footer_and_nav_links(html: str, base: str) -> list[str]:
     soup = BeautifulSoup(html, "lxml")
     links = []
     for a in soup.find_all("a", href=True):
-        href = urljoin(base, a["href"].split("#")[0])
+        try:
+            href = urljoin(base, a["href"].split("#")[0])
+        except ValueError:  # malformed link on the page, e.g. "http://[" (30 Nov 2026: havaianas.com.au)
+            continue
         if same_site(href, base):
             links.append(href)
     return list(dict.fromkeys(links))
@@ -193,7 +199,10 @@ def top_categories(html: str, base: str, limit: int) -> list[str]:
     skip = re.compile(r"/(all|sale|new|best|gift|frontpage|clearance|search)(-|$|/)|sort_by|\?", re.I)
     from .shopify import SKIP_COLLECTION
     for a in scope.find_all("a", href=True):
-        href = urljoin(base, a["href"].split("#")[0])
+        try:
+            href = urljoin(base, a["href"].split("#")[0])
+        except ValueError:  # malformed link on the page, e.g. "http://[" (30 Nov 2026: havaianas.com.au)
+            continue
         path = urlparse(href).path.rstrip("/")
         if not same_site(href, base) or skip.search(href) or SKIP_COLLECTION.search(path.rsplit("/", 1)[-1]):
             continue
