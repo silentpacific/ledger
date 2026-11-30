@@ -247,6 +247,8 @@ Object.assign(KEY_LABEL, {
   "shipping.express_cost": "express delivery fee", "policies.returns.period_days": "returns window",
   "payments.bnpl_providers": "buy now, pay later options", "tech_stack.technologies": "tools", "loyalty.program": "loyalty programme",
 });
+/** A fact's plain name, e.g. "returns window". */
+export const factLabel = (key: string) => KEY_LABEL[key] || key.split(".").pop()!.replace(/_/g, " ");
 const amount = (v: any) => (v && typeof v === "object" && typeof v.amount === "number" ? v.amount : typeof v === "number" ? v : undefined);
 const IMPORTANT = /free_shipping_threshold|standard_shipping_cost|period_days|bnpl_providers|loyalty\.program|change_of_mind|free_returns|technologies|platform|store_count|joining_fee|welcome_offer/;
 

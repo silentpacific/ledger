@@ -87,3 +87,36 @@ export function Donut({ parts, colors, centre, sub }: { parts: Pair[]; colors: s
     </div>
   );
 }
+
+/** Two columns per group (e.g. offers started and ended, week by week), with a legend. */
+export function PairColumns({ data, names, colors, label }: { data: [string, number, number][]; names: [string, string]; colors: [string, string]; label: string }) {
+  const W = 600, max = Math.max(1, ...data.flatMap((d) => [d[1], d[2]])), slot = (W - 40) / Math.max(1, data.length), w = Math.min(28, slot * 0.32);
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} 236`} width="100%" style={{ display: "block", marginTop: 14 }} role="img"
+        aria-label={`${label}: ${data.map(([l, a, b]) => `${l}: ${names[0]} ${a}, ${names[1]} ${b}`).join("; ")}`}>
+        <line x1="20" y1="196" x2={W - 20} y2="196" stroke="#CBD5E1" />
+        {data.map(([l, a, b], i) => {
+          const cx = 20 + slot * i + slot / 2;
+          return (
+            <g key={l}>
+              {[a, b].map((n, j) => {
+                const h = n ? Math.max(3, (n / max) * 150) : 0, x = j === 0 ? cx - w - 2 : cx + 2;
+                return (
+                  <g key={j}>
+                    <rect x={x} y={196 - h} width={w} height={h} rx="4" fill={colors[j]} />
+                    <text x={x + w / 2} y={188 - h} textAnchor="middle" fontFamily="Inter" fontSize="13" fontWeight="700" fill="#0F172A">{n}</text>
+                  </g>
+                );
+              })}
+              <text x={cx} y="222" textAnchor="middle" fontFamily="Inter" fontSize="14" fill="#64748B">{l}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="i-legend" style={{ color: "#475569" }}>
+        {names.map((n, i) => <span key={n}><i style={dot(colors[i])} />{n}</span>)}
+      </div>
+    </>
+  );
+}

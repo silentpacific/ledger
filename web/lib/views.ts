@@ -3,13 +3,13 @@
 import type { Change, Promo, Site } from "./data";
 import { filterSites, industryOf, promotionsFor } from "./data";
 import {
-  PROMO_TYPES, changeGroup, dateAU, describeChange, changeValues, facets, isDiscount, label, list, maxPct, median, money, num, show, siteName, slug, val, WALLETS, facetHref,
+  PROMO_TYPES, changeGroup, factLabel, dateAU, describeChange, changeValues, facets, isDiscount, label, list, maxPct, median, money, num, show, siteName, slug, val, WALLETS, facetHref,
 } from "./format";
 import { INDUSTRIES, industryName } from "./industries";
 import { COVERAGE, groupStats } from "./stats";
 import { PLUMBING, TECH_ORDER, techCategory } from "./tech";
 
-export type FeedItem = { at: string; tag: string; site: string; domain: string; i: string; ind: string; text: string; when: string; sig: string; from?: string; to?: string; offer?: boolean };
+export type FeedItem = { what?: string; at: string; tag: string; site: string; domain: string; i: string; ind: string; text: string; when: string; sig: string; from?: string; to?: string; offer?: boolean };
 export type Card = { domain: string; name: string; industry: string; checked: string; rows: [string, string | null][]; peers: string[] };
 /** One line of a stores table (sites list, industry page, list pages). */
 export type StoreRow = {
@@ -100,7 +100,8 @@ function feedItems(subset: Site[], promosAll: Promo[], changes: Change[]): FeedI
     const group = changeGroup(c.key);
     if (!s || !group) continue;
     const d = describeChange(c), v = changeValues(c);
-    items.push({ at: c.at, tag: group, site: siteName(c.domain), domain: c.domain, i: industryOf(s), ind: industryName(industryOf(s)),
+    if (v.from && v.to && v.from === v.to) continue; // reads differently but shows the same: not a change worth reporting
+    items.push({ what: factLabel(c.key), at: c.at, tag: group, site: siteName(c.domain), domain: c.domain, i: industryOf(s), ind: industryName(industryOf(s)),
       text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Seen ${short(c.at)}`, sig: d.significance,
       from: v.from || undefined, to: v.to || undefined });
   }
@@ -221,12 +222,17 @@ function weekly(all: Site[], promosAll: Promo[], changes: Change[], scope: strin
   const best = (ps: Promo[]) => { const m = new Map<string, number>(); ps.forEach((p) => m.set(p.domain, Math.max(m.get(p.domain) ?? 0, maxPct(p)))); return m; };
   const nowM = best(disc.filter((p) => seenNow(p) && p.live)), beforeM = best(disc.filter(before));
   const newStores = new Set(disc.filter(isNew).map((p) => p.domain));
-  const endedStores = new Set(disc.filter(ended).map((p) => p.domain).filter((d) => !nowM.has(d)));
+  const endedStores = new Set(disc.filter(ended).map((p) => p.domain));
   const depth = (m: Map<string, number>) => median([...m.values()].filter((x) => x > 0)) ?? null;
   const cut = now - 7 * DAY;
-  const ch = changes.filter((c) => c.confirmed && at(c.at) > cut && latest.has(c.domain));
+  // same rules as the What changed page: only reportable changes, and only where before and after read differently
+  const ch = changes.filter((c) => {
+    if (!c.confirmed || at(c.at) <= cut || !latest.has(c.domain) || !changeGroup(c.key)) return false;
+    const v = changeValues(c);
+    return !(v.from && v.to && v.from === v.to);
+  });
   const cats = new Map<string, number>();
-  ch.forEach((c) => { const k = c.category.replace(/_/g, " "); cats.set(k, (cats.get(k) || 0) + 1); });
+  ch.forEach((c) => { const k = changeGroup(c.key)!; cats.set(k, (cats.get(k) || 0) + 1); });
   const scans = compared.map((s) => latest.get(s.domain)!);
   const deepest = [...nowM.entries()].sort((a, b) => b[1] - a[1])[0];
   return {

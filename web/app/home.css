@@ -457,30 +457,36 @@ table.pr-table td:first-child { font-weight: 400; color: #334155; padding-left: 
 .tw-links a { color: #0F172A; text-decoration: underline; text-decoration-color: #FACC15; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (max-width: 720px) { .tw-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* What changed (30 Nov 2026 redesign): period tabs, kind counts, one table */
-.ch-periods { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #E5E7EB; border-radius: 999px; margin-bottom: 20px; }
-.ch-periods a { padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #475569; text-decoration: none; }
-.ch-periods a.on { background: #0F172A; color: #FFFFFF; }
-.ch-kinds { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
-.ch-kind { border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; color: #0F172A; text-decoration: none; background: #FFFFFF; }
-.ch-kind b { font-size: 24px; font-weight: 800; letter-spacing: -0.6px; }
-.ch-kind span { font-size: 14px; }
-.ch-kind small { font-size: 12px; color: #64748B; }
-.ch-kind.on { border-color: #0F172A; box-shadow: inset 0 0 0 1px #0F172A; }
-.ch-kind.zero { opacity: .55; }
+/* What changed (30 Nov 2026 redesign, second pass) */
+.ch-periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; margin-top: 28px; border: 2px solid #0F172A; border-radius: 14px; overflow: hidden; }
+.ch-periods a { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; color: #0F172A; text-decoration: none; border-left: 2px solid #0F172A; background: #FFFFFF; }
+.ch-periods a:first-child { border-left: 0; }
+.ch-periods a b { font-size: 16px; font-weight: 700; }
+.ch-periods a small { font-size: 12px; color: #64748B; }
+.ch-periods a:hover { background: #F8FAFC; }
+.ch-periods a.on { background: #FACC15; }
+.ch-periods a.on small { color: #0F172A; }
+.ch-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 24px; }
+.ch-card { border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 2px; background: #FFFFFF; }
+.ch-card b { font-size: clamp(28px, 3vw, 40px); font-weight: 800; letter-spacing: -1.2px; line-height: 1.05; }
+.ch-card span { font-size: 15px; color: #0F172A; }
+.ch-card small { font-size: 12px; color: #64748B; }
+.ch-note { margin: 12px 0 0; font-size: 13px; color: #64748B; }
+.ch-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 40px; }
+.ch-charts .i-panel h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.ch-sub2 { margin: 6px 0 0; font-size: 13px; color: #64748B; }
+.ch-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding: 16px; border: 1px solid #E5E7EB; border-radius: 12px; background: #F8FAFC; }
 .ch-table-wrap { overflow-x: auto; margin-top: 16px; }
 .ch-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ch-table th { text-align: left; font-size: 13px; color: #64748B; font-weight: 600; padding: 10px 12px; border-bottom: 1px solid #E5E7EB; }
 .ch-table td { padding: 12px; border-bottom: 1px solid #F1F5F9; vertical-align: top; }
-.ch-table td:first-child { min-width: 160px; }
-.ch-table td:nth-child(3) { min-width: 260px; }
+.ch-table td:first-child { min-width: 140px; }
 .ch-table .ch-sub { display: block; font-size: 12px; color: #64748B; }
 .ch-table s { color: #64748B; }
 .ch-table mark { background: #FEF3C7; padding: 1px 4px; border-radius: 4px; }
-.ch-tag { font-size: 12px; font-weight: 600; border: 1px solid #E5E7EB; border-radius: 999px; padding: 2px 8px; color: #0F172A; text-decoration: none; white-space: nowrap; }
+.ch-tag { font-size: 12px; font-weight: 600; border: 1px solid #E5E7EB; border-radius: 999px; padding: 2px 8px; color: #0F172A; white-space: nowrap; }
 .ch-date { white-space: nowrap; color: #64748B; }
-@media (max-width: 900px) { .ch-kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .ch-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 820px) { .ch-charts { grid-template-columns: 1fr; } .ch-periods a { padding: 10px 10px; } .ch-periods a b { font-size: 14px; } }
 
 /* searchable filter (components/FilterSearch) */
 .fsearch { position: relative; }
@@ -493,3 +499,4 @@ table.pr-table td:first-child { font-weight: 400; color: #334155; padding-left: 
 .fsearch-list li.hi { background: #F1F5F9; }
 .fsearch-list li.on { font-weight: 700; }
 .fsearch-list li.none { color: #64748B; cursor: default; font-size: 13px; }
+.h table.ch-table th, .h table.ch-table td { text-align: left; }
