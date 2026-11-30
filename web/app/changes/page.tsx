@@ -61,7 +61,7 @@ export default async function Changes({ searchParams }: {
   const offersStarted = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Started")).length;
   const policyMoves = inPeriod.filter((i) => i.tag !== "Offers").length;
   const lead = inPeriod.length
-    ? `${period.label === "This week" ? "This week" : `In the ${period.label.toLowerCase()}`}, ${plural(stores, "store", "stores")} changed something: ${plural(offersStarted, "offer started", "offers started")} and ${plural(policyMoves, "change", "changes")} to payments, shipping, returns, warranty, loyalty or technology.`
+    ? `${period.label === "This week" ? "This week" : `In the ${period.label.toLowerCase()}`}, ${plural(stores, "store", "stores")} changed something: ${plural(offersStarted, "store started an offer", "stores started offers")} and there ${policyMoves === 1 ? "was" : "were"} ${plural(policyMoves, "change", "changes")} to payments, shipping, returns, warranty, loyalty or technology.`
     : "Nothing has changed in this period yet. Offers and payments are checked every week; shipping, returns, warranty, loyalty and technology every month.";
 
   return (
@@ -139,7 +139,7 @@ export default async function Changes({ searchParams }: {
         </section>
 
         <PageFaq faqs={[
-          { q: "Which Australian online stores changed their offers this week?", a: offersStarted ? `${plural(offersStarted, "offer", "offers")} started at stores SentientLogs tracks in the period shown; the table on this page lists each store and offer (SentientLogs, ${asOf}).` : `None in the period shown yet (SentientLogs, ${asOf}).` },
+          { q: "Which Australian online stores changed their offers this week?", a: offersStarted ? `${plural(offersStarted, "store", "stores")} tracked by SentientLogs started an offer in the period shown; the table on this page lists each store and its best offer (SentientLogs, ${asOf}).` : `None in the period shown yet (SentientLogs, ${asOf}).` },
           { q: "How often are stores checked for changes?", a: "Offers and payment options every week; shipping, returns, warranty, loyalty and technology every month." },
           { q: "How can I follow one store?", a: "Pick it in the Store filter above, or open the store's page: its change history lists every change with the date and what it said before and after." },
         ]} />

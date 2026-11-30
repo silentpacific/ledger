@@ -104,24 +104,27 @@ function feedItems(subset: Site[], promosAll: Promo[], changes: Change[]): FeedI
       text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Seen ${short(c.at)}`, sig: d.significance,
       from: v.from || undefined, to: v.to || undefined });
   }
-  // offers that started or ended at each store's latest scan (stores with an earlier scan only, so a store we've just
-  // started tracking doesn't count as starting all its offers)
+  // offers that started or ended at each store's latest scan, one row per store and direction (a homepage often shows
+  // several product sales at once). Stores with an earlier scan only, so a store we've just started tracking doesn't
+  // count as starting all its offers.
   const H = 36e5, at = (x: string) => new Date(x).getTime();
+  const name = (p: Promo) => `${p.name}${p.discount && !p.name.toLowerCase().includes(p.discount.toLowerCase().slice(0, 12)) ? `: ${p.discount}` : ""}`;
+  const best = (ps: Promo[]) => [...ps].sort((a, b) => maxPct(b) - maxPct(a))[0];
   for (const s of subset) {
     const L = at(s.last_scanned_at);
     if (at(s.first_scanned_at) > L - 20 * H) continue;
     const mine = promos.filter((p) => p.domain === s.domain && isDiscount(p));
-    const label_ = (p: Promo) => `${p.name}${p.discount && !p.name.toLowerCase().includes(p.discount.toLowerCase().slice(0, 12)) ? `: ${p.discount}` : ""}`;
-    for (const p of mine) {
-      const seenNow = at(p.last_seen) >= L - 6 * H;
-      if (seenNow && at(p.first_seen) >= L - 20 * H)
-        items.push({ at: p.first_seen, tag: "Offers", site: siteName(s.domain), domain: s.domain, i: industryOf(s), ind: industryName(industryOf(s)),
-          text: `Started an offer: ${label_(p)}`, when: `First seen ${short(p.first_seen)}${p.ends ? ` · ends ${short(p.ends)}` : ""}`,
-          sig: maxPct(p) >= 30 ? "High" : "Medium", offer: true });
-      else if (!seenNow && at(p.last_seen) >= L - 9 * DAY && at(p.first_seen) < L - 20 * H)
-        items.push({ at: s.last_scanned_at, tag: "Offers", site: siteName(s.domain), domain: s.domain, i: industryOf(s), ind: industryName(industryOf(s)),
-          text: `Ended an offer: ${label_(p)}`, when: `Last seen ${short(p.last_seen)}`, sig: "Medium", offer: true });
-    }
+    const seenNow = (p: Promo) => at(p.last_seen) >= L - 6 * H;
+    const started = mine.filter((p) => seenNow(p) && at(p.first_seen) >= L - 20 * H);
+    const ended = mine.filter((p) => !seenNow(p) && at(p.last_seen) >= L - 9 * DAY && at(p.first_seen) < L - 20 * H);
+    const row = (ps: Promo[], verb: string, when: string, atx: string) => {
+      const b = best(ps);
+      items.push({ at: atx, tag: "Offers", site: siteName(s.domain), domain: s.domain, i: industryOf(s), ind: industryName(industryOf(s)),
+        text: ps.length === 1 ? `${verb} an offer: ${name(b)}` : `${verb} ${ps.length} offers, including ${name(b)}`,
+        when, sig: maxPct(b) >= 30 ? "High" : "Medium", offer: true });
+    };
+    if (started.length) row(started, "Started", `First seen ${short(best(started).first_seen)}`, best(started).first_seen);
+    if (ended.length) row(ended, "Ended", `Last seen ${short(best(ended).last_seen)}`, s.last_scanned_at);
   }
   return items;
 }
