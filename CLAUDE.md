@@ -336,6 +336,11 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   coalesce(last_seen_at, observed_at) ("last seen"); web_changes 'confirmed' uses it; scan_pages only stores changed
   "own:" fingerprints; raw_payload no longer repeats products and facts. Test 30 Nov (alemais.com full scan): 62 facts ->
   4 new rows + 58 refreshed, 0 page rows, raw copy 3.3 KB (was ~8.7 KB). DB 299 MB on 30 Nov; expect ~25-30 MB/week.
+- What changed redesign (30 Nov, branch weekly-changes): only reportable changes (lib/format.ts changeGroup: Offers,
+  Payments weekly; Shipping, Returns, Warranty, Loyalty, Technology monthly); counts/product lists/content stats are not
+  shown. Offers = one row per store started/ended at its latest scan. Table with period tabs (this week/30/60 days),
+  kind counts, industry + store filters. Payments now read on weekly scans too (scan.py, on main). Only confirmed
+  changes show, so policy changes appear after the next monthly scan.
 - Safeguards (30 Nov): back-up crons Mon 04:13 and 1st 05:17 UTC run only if no scan.yml run (not cancelled) started that
   day; a coverage job after every all-stores run fails the workflow (GitHub emails Rahul) if <90% of switched-on stores
   got a scan_costs row (coverage_check.py).
