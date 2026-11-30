@@ -17,6 +17,7 @@ import Locked from "@/components/home/Locked";
 import { industryPlates } from "@/lib/iso";
 import { ACCENT } from "@/lib/accent";
 import "../../home.css";
+import Share from "@/components/Share";
 
 export const revalidate = 3600;
 export const dynamicParams = false;
@@ -93,13 +94,16 @@ export default async function IndustryPage({ params, searchParams }: { params: P
         </section>
 
         {v && n > 0 && <>
-          <section className="h-col" style={{ paddingTop: 36, paddingBottom: 56 }}>
+          <section id="snapshot" className="h-col" style={{ paddingTop: 36, paddingBottom: 56 }}>
             <div className="i-figs">
               {[[v.fs ?? "—", "median free-shipping minimum", `${v.fsN} of ${n} state one`], [v.fee ?? "—", "median delivery fee", `${v.feeN ?? 0} of ${n} state one`],
                 [v.ret != null ? `${v.ret} days` : "—", "median returns window", `${v.retN} of ${n} state one`], [`${pc(v.bnplN, n)}%`, "offer buy now, pay later", `${v.bnplN} of ${n} stores`],
                 [`${pc(offerN, n)}%`, "ran an offer this week", `${offerN} of ${n} stores`]].map(([a, b, c]) => (
                 <div key={b} className="i-fig"><b>{a}</b><span>{b}</span><small>{c}</small></div>
               ))}
+            </div>
+            <div style={{ marginTop: 14 }}>
+              <Share anchor="snapshot" label="Share these figures" text={`${ind.name} online stores in Australia: ${[v.fs ? `median free-shipping minimum ${v.fs}` : "", v.fee ? `median delivery fee ${v.fee}` : "", v.ret != null ? `median returns window ${v.ret} days` : "", `${pc(v.bnplN, n)}% offer buy now, pay later`, `${pc(offerN, n)}% ran an offer this week`].filter(Boolean).join("; ")} (SentientLogs, ${n} stores).`} />
             </div>
           </section>
 

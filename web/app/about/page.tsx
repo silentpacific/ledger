@@ -9,6 +9,7 @@ import { BRAND } from "@/lib/brand";
 import { pageSchema } from "@/lib/schema";
 import { JsonLd } from "@/components/ui";
 import "../home.css";
+import Share from "@/components/Share";
 
 export const revalidate = 3600;
 export const metadata: Metadata = {
@@ -86,6 +87,7 @@ export default async function About() {
 
         <section className="h-col" style={{ paddingBottom: 64 }}>
           <div className="i-figs ab-figs">{figs.map(([a, b]) => <div key={b} className="i-fig"><b>{a}</b><span>{b}</span></div>)}</div>
+          <div style={{ marginTop: 14 }}><Share anchor="about-figures" label="Share SentientLogs" text={`SentientLogs tracks ${counts.all.toLocaleString("en-AU")} Australian online stores across ${counts.industries || 9} industries: offers and prices weekly, policies monthly, every fact dated.`} /></div>
         </section>
 
         <section className="h-band"><div className="h-col h-sec" style={{ paddingTop: 64, paddingBottom: 64 }}>

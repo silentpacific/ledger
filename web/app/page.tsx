@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ThisWeek } from "@/components/ThisWeek";
+import Share from "@/components/Share";
 import Header from "@/components/Header";
 import { JsonLd } from "@/components/ui";
 import Scene from "@/components/home/Scene";
@@ -73,7 +74,7 @@ export default async function Home() {
       <main>
         <Scene f={{ total: v.total, onSale: v.onSale.text, bnplPct: pct, afterpay: v.afterpay, retMode: v.retMode ?? null }} />
 
-        <section aria-labelledby="snap-h" style={{ borderTop: "1px solid #EEF2F6", borderBottom: "1px solid #EEF2F6" }}>
+        <section id="snapshot" aria-labelledby="snap-h" style={{ borderTop: "1px solid #EEF2F6", borderBottom: "1px solid #EEF2F6" }}>
           <h2 id="snap-h" style={{ margin: "40px 0 0", textAlign: "center", fontSize: 15, fontWeight: 600, color: "#B45309" }}>{month} snapshot</h2>
           <div className="h-col h-nums" style={{ paddingTop: 22, paddingBottom: 44, display: "grid", gridTemplateColumns: `repeat(${nums.length}, minmax(0, ${nums.length < 4 ? "240px" : "1fr"}))`, justifyContent: "center", gap: 16 }}>
             {nums.map(([n, l]) => (
@@ -82,6 +83,9 @@ export default async function Home() {
                 <div style={{ fontSize: 14, color: "#64748B", marginTop: 6 }}>{l}</div>
               </div>
             ))}
+          </div>
+          <div style={{ display: "flex", justifyContent: "center", paddingBottom: 28 }}>
+            <Share anchor="snapshot" label="Share this snapshot" text={`${month} snapshot: SentientLogs tracks ${fmt(v.total)} Australian online stores across ${v.industries} industries${v.totals ? `, with ${fmt(v.totals.facts)} dated facts and ${fmt(v.totals.changes)} changes noted` : ""}.`} />
           </div>
         </section>
 

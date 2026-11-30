@@ -57,30 +57,32 @@ export default async function Changes({ searchParams }: {
   const who = ind ? `${ind.toLowerCase()} stores` : "Australian online stores";
   const { asOf } = await base();
 
-  // the headline numbers, all from inPeriod
-  const started = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Started"));
-  const ended = inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Ended"));
+  // the headline numbers, all from inPeriod, counted in stores (Rahul, 30 Nov): stores that ended offers, how many of those
+  // started new ones, other stores that started offers, stores that changed a policy, stores with other changes
+  const doms = (xs: FeedItem[]) => new Set(xs.map((i) => i.domain));
+  const startedSet = doms(inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Started")));
+  const endedSet = doms(inPeriod.filter((i) => i.tag === "Offers" && i.text.startsWith("Ended")));
+  const both = [...endedSet].filter((d) => startedSet.has(d)).length;
+  const startedOnly = [...startedSet].filter((d) => !endedSet.has(d)).length;
   const policy = inPeriod.filter((i) => POLICY.includes(i.tag as ChangeGroup));
   const other = inPeriod.filter((i) => OTHER.includes(i.tag as ChangeGroup));
-  const stores = new Set(inPeriod.map((i) => i.domain)).size;
+  const policyStores = doms(policy).size, otherStores = doms(other).size;
   const cards: [string, string, string][] = [
-    [n_(started.length), started.length === 1 ? "store started an offer" : "stores started offers", "Checked weekly"],
-    [n_(ended.length), ended.length === 1 ? "store ended an offer" : "stores ended offers", "Checked weekly"],
-    ...(policy.length ? [[n_(policy.length), policy.length === 1 ? "policy change" : "policy changes", "Shipping, returns, warranty"] as [string, string, string]] : []),
-    ...(other.length ? [[n_(other.length), other.length === 1 ? "other change" : "other changes", "Payments, loyalty, technology"] as [string, string, string]] : []),
+    ...(endedSet.size ? [[n_(endedSet.size), endedSet.size === 1 ? "store ended offers" : "stores ended offers", both ? `${n_(both)} of them started new ones` : "None started new ones"] as [string, string, string]] : []),
+    ...(startedOnly ? [[n_(startedOnly), endedSet.size ? "other stores started offers" : "stores started offers", "Checked weekly"] as [string, string, string]] : []),
+    ...(policyStores ? [[n_(policyStores), policyStores === 1 ? "store changed a policy" : "stores changed a policy", "Shipping, returns, warranty"] as [string, string, string]] : []),
+    ...(otherStores ? [[n_(otherStores), otherStores === 1 ? "store changed payments, loyalty or tech" : "stores changed payments, loyalty or tech", "Checked weekly or monthly"] as [string, string, string]] : []),
   ];
-  const moves = [
-    started.length ? `${plural(started.length, "store", "stores")} started offers` : "",
-    ended.length ? `${plural(ended.length, "store", "stores")} ended offers` : "",
-    policy.length ? plural(policy.length, "policy change", "policy changes") : "",
-    other.length ? `${plural(other.length, "change", "changes")} to payments, loyalty or technology` : "",
+  const sentences = [
+    endedSet.size ? `${plural(endedSet.size, "store", "stores")} ended offers.${both ? ` Of those, ${n_(both)} started new ones.` : ""}` : "",
+    startedOnly ? `${plural(startedOnly, endedSet.size ? "other store" : "store", endedSet.size ? "other stores" : "stores")} started offers${endedSet.size ? " as well" : ""}.` : "",
+    policyStores ? `${plural(policyStores, "store", "stores")} made policy changes.` : "",
+    otherStores ? `${plural(otherStores, "store", "stores")} changed their payment options, loyalty or technology.` : "",
   ].filter(Boolean);
   const when = period.value === "week" ? "This week" : `In the ${period.label.toLowerCase()}`;
-  const lead = inPeriod.length
-    ? `${when}, ${list(moves)}${stores ? `, across ${plural(stores, "store", "stores")}` : ""}.`
-    : "Nothing has changed in this period yet.";
-  const keyFact = inPeriod.length
-    ? `In the ${period.value === "week" ? "week" : period.label.toLowerCase().replace("last ", "")} to ${asOf}, among the ${who} tracked by SentientLogs, ${list(moves)}.`
+  const lead = sentences.length ? `${when}: ${sentences.join(" ")}` : "Nothing has changed in this period yet.";
+  const keyFact = sentences.length
+    ? `In the ${period.value === "week" ? "week" : period.label.toLowerCase().replace("last ", "")} to ${asOf}, among the ${who} tracked by SentientLogs: ${sentences.join(" ")}`
     : "";
   // key call-outs: changes shoppers notice (returns window, free-shipping minimum, delivery fee, BNPL, loyalty...)
   const callouts = [...policy, ...other].filter((i) => i.sig === "High" && i.from && i.to).slice(0, 3);
@@ -95,16 +97,6 @@ export default async function Changes({ searchParams }: {
       feed.items.filter((i) => inW(i) && i.text.startsWith("Ended")).length]);
   }
   const weeksWithData = weeks.filter(([, a, b]) => a + b > 0).length;
-
-  // how stores changed: identical before -> after moves grouped, with the number of stores making each
-  const groups = new Map<string, { tag: string; what: string; from: string; to: string; n: number }>();
-  for (const i of ofKind) {
-    if (i.offer || !i.from || !i.to) continue;
-    const k = [i.tag, i.what, i.from, i.to].join("|");
-    const g = groups.get(k) ?? { tag: i.tag, what: i.what ?? "", from: i.from, to: i.to, n: 0 };
-    g.n++; groups.set(k, g);
-  }
-  const grouped = [...groups.values()].sort((a, b) => b.n - a.n).slice(0, 20);
 
   const pages = Math.max(1, Math.ceil(items.length / PER)), page = Math.min(Math.max(1, Number(fp) || 1), pages);
   const keep = { p: p === "week" ? undefined : p, f: kind?.toLowerCase(), industry, site };
@@ -184,29 +176,6 @@ export default async function Changes({ searchParams }: {
               options={storeOpts.map(([domain, name]) => ({ value: domain, label: name }))} width={260} />
           </div>
 
-          {grouped.length > 0 && (
-            <>
-              <h2 className="h-h2" style={{ fontSize: 24, margin: "32px 0 0" }}>How stores changed</h2>
-              <p className="ch-sub2">The same change at several stores is shown once, with the number of stores that made it.</p>
-              <div className="ch-table-wrap">
-                <table className="t ch-table">
-                  <thead><tr><th>Kind</th><th>What</th><th>Before</th><th>After</th><th style={{ textAlign: "right" }}>Stores</th></tr></thead>
-                  <tbody>
-                    {grouped.map((g, n) => (
-                      <tr key={n}>
-                        <td><span className="ch-tag">{g.tag}</span></td>
-                        <td>{g.what}</td>
-                        <td><s>{g.from}</s></td>
-                        <td><mark>{g.to}</mark></td>
-                        <td style={{ textAlign: "right", fontWeight: 700 }}>{n_(g.n)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 12, marginTop: 40 }}>
             <h2 className="h-h2" style={{ margin: 0, fontSize: 24 }}>Every change, store by store</h2>
             <ComingSoon label="Alert me on changes" />
@@ -245,7 +214,7 @@ export default async function Changes({ searchParams }: {
         </section>
 
         <PageFaq faqs={[
-          { q: "How many Australian online stores started a sale this week?", a: started.length && period.value === "week" ? `${plural(started.length, "store", "stores")} tracked by SentientLogs started an offer in the week to ${asOf}, and ${plural(ended.length, "store", "stores")} ended one.` : `See the cards at the top of this page for the period you choose (SentientLogs, ${asOf}).` },
+          { q: "How many Australian online stores started a sale this week?", a: startedSet.size && period.value === "week" ? `${plural(startedSet.size, "store", "stores")} tracked by SentientLogs started an offer in the week to ${asOf}, and ${plural(endedSet.size, "store", "stores")} ended one (${n_(both)} did both).` : `See the cards at the top of this page for the period you choose (SentientLogs, ${asOf}).` },
           { q: "How often are stores checked for changes?", a: "Offers and payment options every week; shipping, returns, warranty, loyalty and technology every month." },
           { q: "How can I follow one store?", a: "Pick it in the Store filter, or open the store's page: its change history lists every change with the date and what it said before and after." },
         ]} />

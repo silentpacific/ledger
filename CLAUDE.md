@@ -341,6 +341,11 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   shown. Offers = one row per store started/ended at its latest scan. Table with period tabs (this week/30/60 days),
   kind counts, industry + store filters. Payments now read on weekly scans too (scan.py, on main). Only confirmed
   changes show, so policy changes appear after the next monthly scan.
+- What changed, final for now (30 Nov): summary in stores (ended offers; of those started new; other stores started;
+  stores with policy changes; stores with payments/loyalty/tech changes), cards follow it, 'Worth knowing' call-outs,
+  two charts, Kind + searchable Store filter, store-by-store table. 'How stores changed' grouped table removed (Rahul).
+- Share icons (30 Nov, components/Share.tsx): copy link+text, LinkedIn, X, email, phone share sheet; on every Key fact,
+  This week, homepage month snapshot, industry snapshot figures and About figures. Pushes a GA 'share' event to dataLayer.
 - Safeguards (30 Nov): back-up crons Mon 04:13 and 1st 05:17 UTC run only if no scan.yml run (not cancelled) started that
   day; a coverage job after every all-stores run fails the workflow (GitHub emails Rahul) if <90% of switched-on stores
   got a scan_costs row (coverage_check.py).

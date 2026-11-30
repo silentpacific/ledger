@@ -500,3 +500,14 @@ table.pr-table td:first-child { font-weight: 400; color: #334155; padding-left: 
 .fsearch-list li.on { font-weight: 700; }
 .fsearch-list li.none { color: #64748B; cursor: default; font-size: 13px; }
 .h table.ch-table th, .h table.ch-table td { text-align: left; }
+
+/* share icons (components/Share, 30 Nov 2026): quiet until hovered */
+.kf-wrap { max-width: 860px; }
+.kf-wrap .share { margin-top: 6px; }
+.share { display: inline-flex; gap: 2px; align-items: center; }
+.share button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 8px;
+  background: transparent; color: #94A3B8; cursor: pointer; }
+.share button:hover, .share button:focus-visible { color: #0F172A; background: #F1F5F9; }
+.share button:focus-visible { outline: 2px solid #0F172A; outline-offset: 1px; }
+.share.dark button { color: #9CA3AF; }
+.share.dark button:hover, .share.dark button:focus-visible { color: #FFFFFF; background: rgba(255,255,255,.1); }

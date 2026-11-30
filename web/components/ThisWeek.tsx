@@ -3,6 +3,7 @@ import { getView } from "@/lib/data";
 import { dateAU } from "@/lib/format";
 import type { Weekly } from "@/lib/views";
 import { INDUSTRIES } from "@/lib/industries";
+import Share from "@/components/Share";
 
 const n = (x: number) => x.toLocaleString("en-AU");
 const delta = (now: number, before: number) => (now === before ? "same as the scan before" : `${now > before ? "up" : "down"} from ${before}%`);
@@ -48,6 +49,7 @@ export async function ThisWeek({ scope = "all", dark = false, link = true }: { s
         ))}
       </div>
       {sentence ? <p className="tw-line">{sentence}</p> : null}
+      {sentence ? <Share text={`${sentence} (SentientLogs)`} anchor={`tw-${scope}`} label="Share this week's figures" /> : null}
       {link ? (
         <p className="tw-links">
           <Link href={`/changes${q}`}>See what changed</Link>
