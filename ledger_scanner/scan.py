@@ -150,9 +150,11 @@ def scan_site(domain: str, homepage_url: str, platform: str | None = None,
         if not got:
             issues.append(f"platform '{platform or 'unknown'}': no product prices found (Store API or product data)")
 
+    # payment options are read from the homepage by code (no AI) on every scan, weekly too (Rahul, 30 Nov 2026:
+    # payments and offers are tracked weekly, the rest monthly)
+    facts += detect.detect_payments(home.html, home.text, home.url)
     if mode == "full":
         facts += tech_facts
-        facts += detect.detect_payments(home.html, home.text, home.url)
         llms = f.fetch("/llms.txt", want_text=True)
         facts += detect.detect_ai_readiness(robots, llms.status, llms.text, base)
 
