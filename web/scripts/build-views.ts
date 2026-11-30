@@ -99,5 +99,24 @@ async function main() {
   }
   if (!res.ok) throw new Error(`publish failed: ${res.status} ${await res.text()}`);
   console.log("published", await res.json(), `in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  await saveSnapshot(url, key, views);
 }
+// Weekly copy of the headline figures (db/013), kept so pages can show "since last week". Same week = overwritten.
+const SNAPSHOT_KEYS = (k: string) => ["counts", "medians", "overview", "industries"].includes(k) || k.startsWith("matrix:");
+function weekOf(d: Date): string {
+  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  m.setUTCDate(m.getUTCDate() - ((m.getUTCDay() + 6) % 7));
+  return m.toISOString().slice(0, 10);
+}
+async function saveSnapshot(url: string, key: string, views: Record<string, unknown>) {
+  const week = weekOf(new Date());
+  const rows = Object.entries(views).filter(([k]) => SNAPSHOT_KEYS(k)).map(([k, data]) => ({ week, key: k, data, saved_at: new Date().toISOString() }));
+  const res = await fetch(`${url}/rest/v1/web_view_snapshots?on_conflict=week,key`, {
+    method: "POST", body: JSON.stringify(rows),
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+  });
+  // A failed snapshot doesn't fail the run: the pages are already published.
+  console.log(res.ok ? `snapshot saved: ${rows.length} views for the week of ${week}` : `snapshot NOT saved: ${res.status} ${(await res.text()).slice(0, 200)}`);
+}
+
 main().catch((e) => { console.error(e); process.exit(1); });
