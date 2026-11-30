@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThisWeek } from "@/components/ThisWeek";
 import { KeyFact, PageFaq, AboutData } from "@/components/Answers";
 import { promoAnswers } from "@/lib/answers";
 import type { Metadata } from "next";
@@ -70,6 +71,8 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
             <Link scroll={false} className={`chip${year ? " on" : ""}`} href={q({ view: "year" })}>Year</Link>
           </div>
         </div>
+
+        <ThisWeek scope={sp.industry || "all"} />
 
         <IndustryFilter path="/promotions" counts={counts} industry={sp.industry} keep={{ m: sp.m, type: sp.type, view: sp.view }} />
 

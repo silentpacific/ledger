@@ -3,13 +3,13 @@
 import type { Change, Promo, Site } from "./data";
 import { filterSites, industryOf, promotionsFor } from "./data";
 import {
-  PROMO_TYPES, dateAU, describeChange, changeValues, facets, isDiscount, label, list, maxPct, median, money, num, show, siteName, slug, val, WALLETS, facetHref,
+  PROMO_TYPES, changeGroup, factLabel, dateAU, describeChange, changeValues, facets, isDiscount, label, list, maxPct, median, money, num, show, siteName, slug, val, WALLETS, facetHref,
 } from "./format";
 import { INDUSTRIES, industryName } from "./industries";
 import { COVERAGE, groupStats } from "./stats";
 import { PLUMBING, TECH_ORDER, techCategory } from "./tech";
 
-export type FeedItem = { at: string; tag: string; site: string; domain: string; i: string; ind: string; text: string; when: string; sig: string; from?: string; to?: string; offer?: boolean };
+export type FeedItem = { what?: string; at: string; tag: string; site: string; domain: string; i: string; ind: string; text: string; when: string; sig: string; from?: string; to?: string; offer?: boolean };
 export type Card = { domain: string; name: string; industry: string; checked: string; rows: [string, string | null][]; peers: string[] };
 /** One line of a stores table (sites list, industry page, list pages). */
 export type StoreRow = {
@@ -94,29 +94,43 @@ function feedItems(subset: Site[], promosAll: Promo[], changes: Change[]): FeedI
   const byDomain = new Map(subset.map((s) => [s.domain, s]));
   const promos = promotionsFor(promosAll, subset);
   const items: FeedItem[] = [];
+  // only the changes the site reports (format.changeGroup): payments weekly, shipping/returns/warranty/loyalty/tech monthly
   for (const c of changes.filter((c) => c.confirmed)) {
     const s = byDomain.get(c.domain);
-    if (!s) continue;
+    const group = changeGroup(c.key);
+    if (!s || !group) continue;
     const d = describeChange(c), v = changeValues(c);
-    const cat = c.category.replace(/_/g, " ");
-    items.push({ at: c.at, tag: cat.charAt(0).toUpperCase() + cat.slice(1), site: siteName(c.domain), domain: c.domain, i: industryOf(s), ind: industryName(industryOf(s)),
-      text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Changed · seen ${short(c.at)}`, sig: d.significance, from: v.from, to: v.to });
+    if (v.from && v.to && v.from === v.to) continue; // reads differently but shows the same: not a change worth reporting
+    items.push({ what: factLabel(c.key), at: c.at, tag: group, site: siteName(c.domain), domain: c.domain, i: industryOf(s), ind: industryName(industryOf(s)),
+      text: d.text.charAt(0).toUpperCase() + d.text.slice(1), when: `Seen ${short(c.at)}`, sig: d.significance,
+      from: v.from || undefined, to: v.to || undefined });
   }
-  const best = new Map<string, Promo>();
-  promos.filter((p) => p.live && isDiscount(p) && Date.now() - new Date(p.last_seen).getTime() < 7 * DAY)
-    .forEach((p) => { const b = best.get(p.domain); if (!b || maxPct(p) > maxPct(b)) best.set(p.domain, p); });
-  for (const p of best.values()) {
-    const s = byDomain.get(p.domain)!;
-    const isNew = new Date(p.first_seen).getTime() - new Date(s.first_scanned_at).getTime() > 36e5;
-    const offer = `${p.name}${p.discount && !p.name.toLowerCase().includes(p.discount.toLowerCase().slice(0, 12)) ? `: ${p.discount}` : ""}`;
-    items.push({ at: p.first_seen, tag: isNew ? "Offer first seen this week" : "Offer running", site: siteName(p.domain), domain: p.domain, i: industryOf(s), ind: industryName(industryOf(s)),
-      text: offer, when: `First seen ${short(p.first_seen)} · last confirmed ${short(p.last_seen)}${p.ends ? ` · ends ${short(p.ends)}` : ""}`,
-      sig: maxPct(p) >= 30 ? "High" : "Medium", offer: true });
+  // offers that started or ended at each store's latest scan, one row per store and direction (a homepage often shows
+  // several product sales at once). Stores with an earlier scan only, so a store we've just started tracking doesn't
+  // count as starting all its offers.
+  const H = 36e5, at = (x: string) => new Date(x).getTime();
+  const name = (p: Promo) => `${p.name}${p.discount && !p.name.toLowerCase().includes(p.discount.toLowerCase().slice(0, 12)) ? `: ${p.discount}` : ""}`;
+  const best = (ps: Promo[]) => [...ps].sort((a, b) => maxPct(b) - maxPct(a))[0];
+  for (const s of subset) {
+    const L = at(s.last_scanned_at);
+    if (at(s.first_scanned_at) > L - 20 * H) continue;
+    const mine = promos.filter((p) => p.domain === s.domain && isDiscount(p));
+    const seenNow = (p: Promo) => at(p.last_seen) >= L - 6 * H;
+    const started = mine.filter((p) => seenNow(p) && at(p.first_seen) >= L - 20 * H);
+    const ended = mine.filter((p) => !seenNow(p) && at(p.last_seen) >= L - 9 * DAY && at(p.first_seen) < L - 20 * H);
+    const row = (ps: Promo[], verb: string, when: string, atx: string) => {
+      const b = best(ps);
+      items.push({ at: atx, tag: "Offers", site: siteName(s.domain), domain: s.domain, i: industryOf(s), ind: industryName(industryOf(s)),
+        text: ps.length === 1 ? `${verb} an offer: ${name(b)}` : `${verb} ${ps.length} offers, including ${name(b)}`,
+        when, sig: maxPct(b) >= 30 ? "High" : "Medium", offer: true });
+    };
+    if (started.length) row(started, "Started", `First seen ${short(best(started).first_seen)}`, best(started).first_seen);
+    if (ended.length) row(ended, "Ended", `Last seen ${short(best(ended).last_seen)}`, s.last_scanned_at);
   }
   return items;
 }
 /** The feed shows this many items per industry (or overall); older ones are on each store's page. */
-export const FEED_MAX = 300;
+export const FEED_MAX = 1500;
 
 function home(all: Site[], promosAll: Promo[], changes: Change[], cs: Map<string, Card>, notFeatured: Set<string>) {
   const byDomainAll = new Map(all.map((s) => [s.domain, s]));
@@ -186,6 +200,55 @@ function feed(all: Site[], promosAll: Promo[], changes: Change[], scope: string)
   return { items: items.slice(0, FEED_MAX), total: items.length, summary,
     stores: [...stores.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([domain, name]) => ({ domain, name })) };
 }
+
+// ---------- this week (30 Nov 2026) ----------
+// What moved in each store's latest scan, compared like for like: only stores scanned in the last 7 days that also had
+// an earlier scan count, so stores we only just started tracking don't look like changes.
+function weekly(all: Site[], promosAll: Promo[], changes: Change[], scope: string) {
+  const now = Date.now(), H = 36e5;
+  const subset = scoped(all, scope);
+  const latest = new Map(subset.map((s) => [s.domain, new Date(s.last_scanned_at).getTime()]));
+  const compared = subset.filter((s) => {
+    const L = latest.get(s.domain)!;
+    return now - L < 7 * DAY && new Date(s.first_scanned_at).getTime() < L - 20 * H;
+  });
+  const dom = new Set(compared.map((s) => s.domain));
+  const disc = promosAll.filter((p) => dom.has(p.domain) && isDiscount(p));
+  const at = (x: string) => new Date(x).getTime();
+  const seenNow = (p: Promo) => at(p.last_seen) >= latest.get(p.domain)! - 6 * H;
+  const isNew = (p: Promo) => seenNow(p) && at(p.first_seen) >= latest.get(p.domain)! - 20 * H;
+  const before = (p: Promo) => at(p.first_seen) < latest.get(p.domain)! - 20 * H && at(p.last_seen) >= latest.get(p.domain)! - 9 * DAY;
+  const ended = (p: Promo) => before(p) && !seenNow(p);
+  const best = (ps: Promo[]) => { const m = new Map<string, number>(); ps.forEach((p) => m.set(p.domain, Math.max(m.get(p.domain) ?? 0, maxPct(p)))); return m; };
+  const nowM = best(disc.filter((p) => seenNow(p) && p.live)), beforeM = best(disc.filter(before));
+  const newStores = new Set(disc.filter(isNew).map((p) => p.domain));
+  const endedStores = new Set(disc.filter(ended).map((p) => p.domain));
+  const depth = (m: Map<string, number>) => median([...m.values()].filter((x) => x > 0)) ?? null;
+  const cut = now - 7 * DAY;
+  // same rules as the What changed page: only reportable changes, and only where before and after read differently
+  const ch = changes.filter((c) => {
+    if (!c.confirmed || at(c.at) <= cut || !latest.has(c.domain) || !changeGroup(c.key)) return false;
+    const v = changeValues(c);
+    return !(v.from && v.to && v.from === v.to);
+  });
+  const cats = new Map<string, number>();
+  ch.forEach((c) => { const k = changeGroup(c.key)!; cats.set(k, (cats.get(k) || 0) + 1); });
+  const scans = compared.map((s) => latest.get(s.domain)!);
+  const deepest = [...nowM.entries()].sort((a, b) => b[1] - a[1])[0];
+  return {
+    compared: compared.length, from: scans.length ? new Date(Math.min(...scans)).toISOString() : null,
+    to: scans.length ? new Date(Math.max(...scans)).toISOString() : null,
+    onSaleNow: nowM.size, onSaleBefore: beforeM.size,
+    pctNow: pct(nowM.size, compared.length), pctBefore: pct(beforeM.size, compared.length),
+    depthNow: depth(nowM), depthBefore: depth(beforeM), deepestPct: deepest?.[1] ?? null,
+    newOffers: newStores.size, endedOffers: endedStores.size,
+    changes: ch.length, changedStores: new Set(ch.map((c) => c.domain)).size,
+    byCat: [...cats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+    // stores scanned this week for the first time only: they join the comparison after their next scan
+    newlyTracked: subset.filter((s) => now - latest.get(s.domain)! < 7 * DAY).length - compared.length,
+  };
+}
+export type Weekly = ReturnType<typeof weekly>;
 
 // ---------- industries ----------
 function industryPage(all: Site[], promosAll: Promo[], slug_: string) {
@@ -499,6 +562,7 @@ export function buildAll(all: Site[], promos: Promo[], changes365: Change[], not
   });
   for (const sc of SCOPES) {
     views[`feed:${sc}`] = feed(all, promos, changes60, sc);
+    views[`weekly:${sc}`] = weekly(all, promos, changes60, sc);
     views[`payments:${sc}`] = payments(all, changes365, sc);
     views[`tech:${sc}`] = tech(all, changes365, sc);
     views[`benchmarks:${sc}`] = benchmarks(all, sc);

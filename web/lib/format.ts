@@ -216,6 +216,30 @@ export const PROMO_TYPES: Record<string, string> = {
 };
 
 // ---------- change sentences ----------
+
+/**
+ * The changes the site reports (30 Nov 2026, Rahul): payments and offers every week, the rest from the monthly scan.
+ * Counts like pages updated, product lists and URL counts move every scan and aren't shown as changes.
+ */
+export const CHANGE_GROUPS = ["Offers", "Payments", "Shipping", "Returns", "Warranty", "Loyalty", "Technology"] as const;
+export type ChangeGroup = (typeof CHANGE_GROUPS)[number];
+const TRACKED: [RegExp, ChangeGroup][] = [
+  [/^payments\.(bnpl_providers|wallets|card_surcharge|layby|gift_cards)$/, "Payments"],
+  [/^shipping\.(free_shipping_threshold|standard_shipping_cost|express_cost|international_shipping|click_and_collect|same_day_available)$/, "Shipping"],
+  [/^policies\.returns\.(period_days|change_of_mind|free_returns|free_exchanges|return_shipping_payer|restocking_fee)$/, "Returns"],
+  [/^policies\.warranty_length$/, "Warranty"],
+  [/^loyalty\.(program|joining_fee|welcome_offer|tiers|birthday_reward)$/, "Loyalty"],
+  [/^tech_stack\.(platform|detected\.[a-z0-9_]+)$/, "Technology"],
+];
+export function changeGroup(key: string): ChangeGroup | null {
+  for (const [re, g] of TRACKED) if (re.test(key)) return g;
+  return null;
+}
+/** How often a group is checked, for the page's wording. */
+export const GROUP_CADENCE: Record<ChangeGroup, "weekly" | "monthly"> = {
+  Offers: "weekly", Payments: "weekly", Shipping: "monthly", Returns: "monthly", Warranty: "monthly", Loyalty: "monthly", Technology: "monthly",
+};
+
 const KEY_LABEL: Record<string, string> = {};
 CARDS.forEach((c) => c.rows.forEach(([k, l]) => (KEY_LABEL[k] = l.toLowerCase())));
 Object.assign(KEY_LABEL, {
@@ -223,6 +247,8 @@ Object.assign(KEY_LABEL, {
   "shipping.express_cost": "express delivery fee", "policies.returns.period_days": "returns window",
   "payments.bnpl_providers": "buy now, pay later options", "tech_stack.technologies": "tools", "loyalty.program": "loyalty programme",
 });
+/** A fact's plain name, e.g. "returns window". */
+export const factLabel = (key: string) => KEY_LABEL[key] || key.split(".").pop()!.replace(/_/g, " ");
 const amount = (v: any) => (v && typeof v === "object" && typeof v.amount === "number" ? v.amount : typeof v === "number" ? v : undefined);
 const IMPORTANT = /free_shipping_threshold|standard_shipping_cost|period_days|bnpl_providers|loyalty\.program|change_of_mind|free_returns|technologies|platform|store_count|joining_fee|welcome_offer/;
 
@@ -230,7 +256,7 @@ const IMPORTANT = /free_shipping_threshold|standard_shipping_cost|period_days|bn
 export function changeValues(c: Change): { from?: string; to?: string } {
   const show = (v: any, status: string | null) => {
     if (status && status !== "observed") return "Not shown";
-    if (Array.isArray(v)) return v.length ? v.map((x) => label(String(x))).join(", ") : "None";
+    if (Array.isArray(v)) return v.some((x) => typeof x !== "string") ? "" : v.length ? v.map((x) => label(String(x))).join(", ") : "None";
     if (c.key.endsWith("period_days") && amount(v) !== undefined) return `${amount(v)} days`;
     const t = fmt(v);
     return t.length > 40 ? t.slice(0, 38) + "…" : t;
@@ -240,6 +266,17 @@ export function changeValues(c: Change): { from?: string; to?: string } {
 export function describeChange(c: Change): { text: string; significance: "High" | "Medium" | "Low" } {
   const what = KEY_LABEL[c.key] || c.key.split(".").pop()!.replace(/_/g, " ");
   const sig = IMPORTANT.test(c.key) ? "High" : /policies|shipping|payments|loyalty/.test(c.key) ? "Medium" : "Low";
+  const tool = c.key.match(/^tech_stack\.detected\.(.+)$/);
+  if (tool) {
+    const name = label(tool[1].replace(/_/g, "-"));
+    const on = (st: string | null, v: any) => st === "observed" && v !== false;
+    if (!on(c.from_status, c.from) && on(c.to_status, c.to)) return { text: `started using ${name}`, significance: "Medium" };
+    if (on(c.from_status, c.from) && !on(c.to_status, c.to)) return { text: `stopped using ${name}`, significance: "Medium" };
+  }
+  const plain = (xs: any[]) => xs.every((x) => typeof x === "string");
+  if (Array.isArray(c.from) && Array.isArray(c.to) && !(plain(c.from) && plain(c.to))) {
+    return { text: `updated its ${what}`, significance: sig };
+  }
   if (Array.isArray(c.from) && Array.isArray(c.to)) {
     const a = c.to.filter((x: any) => !c.from.includes(x)), r = c.from.filter((x: any) => !c.to.includes(x));
     const parts = [a.length ? `added ${a.map((x: any) => label(String(x))).join(", ")}` : "", r.length ? `dropped ${r.map((x: any) => label(String(x))).join(", ")}` : ""].filter(Boolean);

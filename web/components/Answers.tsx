@@ -1,10 +1,16 @@
 import { JsonLd } from "@/components/ui";
 import type { QA } from "@/lib/answers";
 import { aboutData } from "@/lib/answers";
+import Share from "@/components/Share";
 
 /** A one-sentence, dated fact under a page's headline: written to be quoted as it stands. */
 export function KeyFact({ text, dark = false }: { text: string; dark?: boolean }) {
-  return <p className={`kf${dark ? " dark" : ""}`}><span className="kf-l">Key fact</span>{text}</p>;
+  return (
+    <div id="key-fact" className={`kf-wrap${dark ? " dark" : ""}`}>
+      <p className={`kf${dark ? " dark" : ""}`}><span className="kf-l">Key fact</span>{text}</p>
+      <Share text={text} anchor="key-fact" dark={dark} label="Share this fact" />
+    </div>
+  );
 }
 
 /** Questions people ask, answered from the page's own data, with FAQPage structured data. */
