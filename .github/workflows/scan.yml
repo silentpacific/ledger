@@ -51,12 +51,20 @@ on:
     - cron: "13 2 * * 1"
     # Monthly full scan: 1st of the month 03:17 UTC.
     - cron: "17 3 1 * *"
+    # Back-ups (30 Nov 2026: GitHub's Monday schedule didn't fire): two hours later, these run only if no scan of the
+    # same kind started that day (see "Already scanned today?" below).
+    - cron: "13 4 * * 1"
+    - cron: "17 5 1 * *"
 
 # Scheduled runs queue one at a time; manual runs (e.g. parallel chunks from discover.yml) each get their own group,
 # so several can run side by side (one shared group would cancel all but one queued run).
 concurrency:
   group: ${{ github.event_name == 'schedule' && 'scan-scheduled' || format('scan-{0}', github.run_id) }}
   cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   scan:
@@ -92,14 +100,28 @@ jobs:
             echo "Scheduled scan skipped today ($(date -u +%F)) by SKIP_SCHEDULED_DATES"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Already scanned today? (back-up schedules only)
+        if: github.event.schedule == '13 4 * * 1' || github.event.schedule == '17 5 1 * *'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TODAY=$(date -u +%F)
+          N=$(gh api "repos/${{ github.repository }}/actions/workflows/scan.yml/runs?created=$TODAY&per_page=50" \
+                --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.conclusion != \"cancelled\")] | length")
+          if [ "$N" -gt 0 ]; then
+            echo "A scan already ran or is running today ($N runs): back-up schedule does nothing"
+            echo "skip=true" >> "$GITHUB_ENV"
+          else
+            echo "No scan today yet: the back-up schedule runs it"
+          fi
       - run: pip install -r requirements.txt
-        if: steps.skip.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true' && env.skip != 'true'
       - name: Run scanner
-        if: steps.skip.outputs.skip != 'true' && github.event.inputs.recheck_refusals != 'true' && github.event.inputs.dedupe_promotions != 'true'
+        if: steps.skip.outputs.skip != 'true' && env.skip != 'true' && github.event.inputs.recheck_refusals != 'true' && github.event.inputs.dedupe_promotions != 'true'
         run: |
           MODE="${{ github.event.inputs.mode }}"
           if [ -z "$MODE" ]; then
-            if [ "${{ github.event.schedule }}" = "17 3 1 * *" ]; then MODE=full; else MODE=weekly; fi
+            case "${{ github.event.schedule }}" in "17 3 1 * *"|"17 5 1 * *") MODE=full ;; *) MODE=weekly ;; esac
           fi
           # Scheduled runs pause at the RUN_BUDGET_USD variable (default $4) so a run can't drain the balance.
           B="${{ github.event.inputs.budget }}"
@@ -120,7 +142,7 @@ jobs:
             python run.py --all --shard "${{ matrix.shard }}/4" --mode "$MODE" $DRY --budget $BQ
           fi
       - name: Recheck terms of switched-off sites (monthly run only)
-        if: steps.skip.outputs.skip != 'true' && matrix.shard == 0 && (github.event.schedule == '17 3 1 * *' || github.event.inputs.recheck_refusals == 'true')
+        if: steps.skip.outputs.skip != 'true' && env.skip != 'true' && matrix.shard == 0 && (github.event.schedule == '17 3 1 * *' || github.event.schedule == '17 5 1 * *' || github.event.inputs.recheck_refusals == 'true')
         run: python run.py --recheck-refusals ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
       - name: Merge duplicate promotions
         if: github.event.inputs.dedupe_promotions == 'true'
@@ -132,3 +154,27 @@ jobs:
           name: scan-output-${{ matrix.shard }}
           path: scan-output/
           retention-days: 14
+
+  # After a scan of every store: check it reached at least 90% of the switched-on stores; fail (GitHub emails) if not.
+  coverage:
+    needs: scan
+    if: always() && github.event.inputs.domain == '' && github.event.inputs.recheck_refusals != 'true' && github.event.inputs.dedupe_promotions != 'true' && github.event.inputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check coverage
+        run: |
+          STARTED=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}" --jq .run_started_at)
+          # a skipped run (SKIP_SCHEDULED_DATES or back-up schedule with a scan already done) wrote nothing: nothing to check
+          N=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" --jq '[.jobs[] | select(.name | startswith("scan")) | .steps[] | select(.name == "Run scanner" and .conclusion != "skipped")] | length')
+          if [ "$N" = "0" ]; then echo "Scanner didn't run in this workflow: nothing to check"; exit 0; fi
+          python coverage_check.py "$STARTED"
