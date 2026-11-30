@@ -323,6 +323,11 @@ db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers
   matrix:<kind> to web_view_snapshots under the week's Monday (UTC), overwritten within the week; service role only.
   Week 2026-11-23 = copy of the figures published before the 30 Nov Cyber Monday scan. Store counts grew a lot that
   week, so aggregate "since last week" moves partly reflect new stores: compare like-for-like or use change_events.
+- Sharded scans (30 Nov): scan.yml's --all branch never passed $DRY, so scheduled runs ignored --batch (full price, one
+  store at a time; a 2,151-store weekly job couldn't finish in 6 h). Now runs over every store are 4 matrix jobs
+  (run.py --shard i/4, stable crc32 split), each with a quarter of the budget and --batch. Artifacts scan-output-<shard>.
+  30 Nov: GitHub's Monday schedule didn't fire; the Cyber Monday weekly ran by hand (46343093454 cancelled after the
+  bug was found, 121 stores stored; rerun 46353189406 sharded).
 - Next economy step: weekly promotion reads (homepage + promo pages) have no unchanged-page reuse yet.
 - Later: country rules before going global (EU database right, privacy laws, currencies), refine the cost index
   labour estimates after a few weeks, update the spec doc with 27 Nov decisions (batch mode, unchanged pages,
