@@ -54,6 +54,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
-          out=$(curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/site_number_checks" -H "apikey: $SUPABASE_SERVICE_KEY" \
-                -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" -H "Content-Type: application/json" -d '{}')
+          # secrets pasted into GitHub can carry stray spaces or line breaks: strip them (as ledger_scanner/config.py does)
+          U=$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]'); K=$(printf '%s' "$SUPABASE_SERVICE_KEY" | tr -d '[:space:]')
+          out=$(curl -sS -X POST "$U/rest/v1/rpc/site_number_checks" -H "apikey: $K" \
+                -H "Authorization: Bearer $K" -H "Content-Type: application/json" -d '{}')
           echo "$out" | python3 -c 'import json,sys; r=json.load(sys.stdin); bad=[x for x in r if not x["ok"]]; [print(("OK   " if x["ok"] else "FAIL ")+x["check_name"]+": "+x["detail"]) for x in r]; sys.exit(1 if bad else 0)'
