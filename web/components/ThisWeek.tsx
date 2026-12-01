@@ -32,7 +32,10 @@ export async function ThisWeek({ scope = "all", dark = false, link = true }: { s
     [`${w.pctNow}%`, "on sale now", w.pctNow === w.pctBefore ? "no change on the scan before" : `${w.pctNow > w.pctBefore ? "up" : "down"} from ${w.pctBefore}%`],
     [n(w.newOffers), w.newOffers === 1 ? "new offer started" : "new offers started", `${n(w.endedOffers)} ended`],
     [w.depthNow ? `${w.depthNow}%` : "—", "typical top discount", w.depthBefore ? `was ${w.depthBefore}%` : ""],
-    [n(w.changes), w.changes === 1 ? "policy, payment or tech change" : "policy, payment or tech changes", `at ${n(w.changedStores)} ${w.changedStores === 1 ? "store" : "stores"}`],
+    // policy/payment/tech changes only once a later scan has confirmed them (db/018); until then, the deepest offer
+    w.changes
+      ? [n(w.changes), w.changes === 1 ? "policy, payment or tech change" : "policy, payment or tech changes", `at ${n(w.changedStores)} ${w.changedStores === 1 ? "store" : "stores"}, confirmed`]
+      : [w.deepestPct ? `${w.deepestPct}%` : "—", "deepest offer advertised", "biggest percentage off seen this week"],
   ];
   return (
     <section className={`h-col tw${dark ? " dark" : ""}`} aria-labelledby={`tw-${scope}`}>

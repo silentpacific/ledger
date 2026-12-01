@@ -47,3 +47,13 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           # reads use the service key too, so a large store list never hits the public key's time limit
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      # Checks and balances (db/018, 1 Dec 2026): every published headline number is sanity-checked after each build.
+      # Any failed check fails this workflow, so GitHub emails Rahul, and the failures are listed in the log.
+      - name: Check published numbers
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          out=$(curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/site_number_checks" -H "apikey: $SUPABASE_SERVICE_KEY" \
+                -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" -H "Content-Type: application/json" -d '{}')
+          echo "$out" | python3 -c 'import json,sys; r=json.load(sys.stdin); bad=[x for x in r if not x["ok"]]; [print(("OK   " if x["ok"] else "FAIL ")+x["check_name"]+": "+x["detail"]) for x in r]; sys.exit(1 if bad else 0)'

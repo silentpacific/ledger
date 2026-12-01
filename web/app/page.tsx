@@ -23,7 +23,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 type HomeView = {
   total: number; industries: number; onSale: { text: string; sub?: string }; afterpay: number; bnplN: number; bnplPct?: number; retMode?: number | null;
-  top: FeedItem[]; totals?: { facts: number; changes: number; promotions: number } | null;
+  top: FeedItem[]; totals?: { facts: number; promotions: number; stores?: number; products?: number } | null;
   retHist?: { slug: string; name: string; n: number; median: number | null; bins: [number, number][] } | null;
 };
 type Cell = { text: string };
@@ -45,7 +45,10 @@ export default async function Home() {
   const pct = v.bnplPct ?? (v.total ? Math.round((100 * v.bnplN) / v.total) : 0);
   const nums = [
     [fmt(v.total), "stores tracked", "#0F172A"], [String(v.industries), "industries", "#0F172A"],
-    ...(v.totals ? [[fmt(v.totals.facts), "dated facts on record", "#FACC15"], [fmt(v.totals.changes), "confirmed changes", "#FACC15"], [fmt(v.totals.promotions), "promotions logged", "#FACC15"]] : []),
+    // what a visitor wants to know: how much is covered. Real counts from site_counters (db/016, db/018); a change counter
+    // comes back once monthly rescans have confirmed enough changes to be meaningful.
+    ...(v.totals ? [[fmt(v.totals.facts), "dated facts on record", "#FACC15"], [fmt(v.totals.promotions), "promotions recorded", "#FACC15"],
+      ...(v.totals.products ? [[fmt(v.totals.products), "products price-tracked", "#FACC15"]] : [])] : []),
   ];
   const rows: NormalRow[] = INDUSTRIES.filter((i) => iv?.ind?.[i.slug]).map((i) => {
     const g = iv!.ind[i.slug];
@@ -88,7 +91,7 @@ export default async function Home() {
             ))}
           </div>
           <div style={{ display: "flex", justifyContent: "center", paddingBottom: 28 }}>
-            <Share anchor="snapshot" label="Share this snapshot" text={`${month} snapshot: SentientLogs tracks ${fmt(v.total)} Australian online stores across ${v.industries} industries${v.totals ? `, with ${fmt(v.totals.facts)} dated facts and ${fmt(v.totals.changes)} confirmed changes` : ""}.`} />
+            <Share anchor="snapshot" label="Share this snapshot" text={`${month} snapshot: SentientLogs tracks ${fmt(v.total)} Australian online stores across ${v.industries} industries${v.totals ? `, with ${fmt(v.totals.facts)} dated facts and ${fmt(v.totals.promotions)} promotions recorded` : ""}.`} />
           </div>
         </section>
 

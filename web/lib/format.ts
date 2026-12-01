@@ -202,10 +202,13 @@ export const median = (xs: number[]) => {
   const a = [...xs].sort((x, y) => x - y), m = Math.floor(a.length / 2);
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 };
+/** The offer's biggest percentage off. Same rule as the database's promo_pct (db/018; keep them in step): a percentage
+ *  counts only on its own (not part of 44.97 or 199; decimals cut to the whole number), and in the offer's name only
+ *  when followed by "off"/"discount" ("Aloe 99% Soothing Gel" is a product, not 99% off). */
 export const maxPct = (p: Promo) => {
-  const t = `${p.name} ${p.discount || ""}`;
-  const m = [...t.matchAll(/(\d{1,2})\s*%/g)].map((x) => Number(x[1]));
-  return m.length ? Math.max(...m) : 0;
+  const inDiscount = [...(p.discount || "").matchAll(/(?<![0-9.])([0-9]{1,2})(?:\.[0-9]+)?\s*%/g)].map((x) => Number(x[1]));
+  const inName = [...(p.name || "").matchAll(/(?<![0-9.])([0-9]{1,2})(?:\.[0-9]+)?\s*%\s*(?:off|discount)/gi)].map((x) => Number(x[1]));
+  return Math.max(0, ...inDiscount, ...inName);
 };
 /** Running now: seen in the site's latest scan, and its advertised end date (if any) hasn't passed. */
 export const isLive = (p: Promo, today = new Date().toISOString().slice(0, 10)) => p.live && (!p.ends || p.ends.slice(0, 10) >= today);
@@ -225,7 +228,8 @@ export const CHANGE_GROUPS = ["Offers", "Payments", "Shipping", "Returns", "Warr
 export type ChangeGroup = (typeof CHANGE_GROUPS)[number];
 const TRACKED: [RegExp, ChangeGroup][] = [
   [/^payments\.(bnpl_providers|wallets|card_surcharge|layby|gift_cards)$/, "Payments"],
-  [/^shipping\.(free_shipping_threshold|standard_shipping_cost|express_cost|international_shipping|click_and_collect|same_day_available)$/, "Shipping"],
+  // international_shipping left out (1 Dec 2026): free-text country lists change wording, not policy
+  [/^shipping\.(free_shipping_threshold|standard_shipping_cost|express_cost|click_and_collect|same_day_available)$/, "Shipping"],
   [/^policies\.returns\.(period_days|change_of_mind|free_returns|free_exchanges|return_shipping_payer|restocking_fee)$/, "Returns"],
   [/^policies\.warranty_length$/, "Warranty"],
   [/^loyalty\.(program|joining_fee|welcome_offer|tiers|birthday_reward)$/, "Loyalty"],

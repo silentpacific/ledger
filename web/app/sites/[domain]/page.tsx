@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import { JsonLd } from "@/components/ui";
 import ComingSoon from "@/components/ComingSoon";
 import { getChanges, getProducts, getPromotions, getSite, getView } from "@/lib/data";
-import { CARDS, dateAU, describeChange, fact, list, money, num, show, siteName, val } from "@/lib/format";
+import { CARDS, changeGroup, dateAU, describeChange, fact, list, money, num, show, siteName, val } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 import { industryName } from "@/lib/industries";
 import { BRAND } from "@/lib/brand";
@@ -46,8 +46,11 @@ const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).
 
 export default async function SitePage({ params }: { params: Promise<{ domain: string }> }) {
   const { domain } = await params;
-  const [s, promos, changes, products, medians] = await Promise.all([getSite(domain), getPromotions([domain]), getChanges(365, [domain]),
+  const [s, promos, changesAll, products, medians] = await Promise.all([getSite(domain), getPromotions([domain]), getChanges(365, [domain]),
     getProducts(domain), getView<Record<string, Record<string, number | null>>>("medians")]);
+  // only real changes (db/018 is_real_change: read before and after, values differ, still so on a later scan) to facts the
+  // What changed page reports; product counts and page statistics are not changes to show
+  const changes = changesAll.filter((c) => c.confirmed && changeGroup(c.key));
   if (!s) notFound();
   const name = siteName(s);
   const slug = s.industry || "jewellery", ind = industryName(slug), short = ind.split(" & ")[0].toLowerCase();

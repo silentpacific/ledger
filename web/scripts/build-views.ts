@@ -24,9 +24,9 @@ async function totals(): Promise<Record<string, number> | undefined> {
     const res = await fetch(`${url}/rest/v1/site_counters?select=key,value`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
     if (!res.ok) throw new Error(`site_counters: ${res.status} ${await res.text()}`);
     const c = Object.fromEntries(((await res.json()) as { key: string; value: number }[]).map((r) => [r.key, Number(r.value)]));
-    const facts = c.facts_on_record, changes = c.changes_confirmed, promotions = c.promotions_logged;
-    if (![facts, changes, promotions].every((n) => Number.isFinite(n) && n > 0)) throw new Error("site_counters incomplete");
-    return { facts, changes, promotions };
+    const facts = c.facts_on_record, promotions = c.promotions_logged, stores = c.stores_on_site, products = c.products_tracked;
+    if (![facts, promotions, stores, products].every((n) => Number.isFinite(n) && n > 0)) throw new Error("site_counters incomplete");
+    return { facts, promotions, stores, products };
   } catch (e) { console.warn("totals skipped:", e); return undefined; }
 }
 
