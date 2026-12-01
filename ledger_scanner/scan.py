@@ -224,8 +224,8 @@ def _read_info_pages(f: Fetcher, pages_by_type: dict, home, base: str, industry:
                         issues.append(f"{ptype}: read from help centre: {', '.join(picks)}")
                         queue, limit = picks, len(tried) + len(picks)
                         continue
-                if not core or asked_for_links or any(k in found for k in core):
-                    break  # the stronger model is only asked when none of the core facts was found
+                if not core or asked_for_links or (any(k in found for k in core) and not config.FILL_GAPS):
+                    break  # the stronger model is only asked when none of the core facts was found (any missing in gap-filling runs)
                 asked_for_links = True  # last resort: let the stronger model pick from the link list
                 try:
                     picks = extract.pick_policy_links(ptype, {u: t for u, t in (site_links or {}).items()

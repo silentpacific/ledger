@@ -22,6 +22,9 @@ if ESCALATION_MODEL.lower() in ("off", "none", "0"):
 # Last-resort caps for the stronger model (27 Nov 2026): per site, and per run in USD.
 ESCALATION_MAX_PER_SITE = int(_env("ESCALATION_MAX_PER_SITE", "2"))
 ESCALATION_RUN_BUDGET_USD = float(_env("ESCALATION_RUN_BUDGET_USD", "0.50"))
+# Gap-filling runs (Rahul, 1 Dec 2026: "scan for the Not stated fields"): when set, the stronger model is also asked
+# to pick likely pages when only some of a page type's core facts were found (normally only when none were).
+FILL_GAPS = _env("FILL_GAPS", "").lower() in ("1", "true", "yes")
 # Message Batches API price, as a share of the normal price
 BATCH_PRICE_FACTOR = 0.5
 

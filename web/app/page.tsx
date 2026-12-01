@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ThisWeek } from "@/components/ThisWeek";
 import Share from "@/components/Share";
@@ -17,6 +18,8 @@ import type { FeedItem } from "@/lib/views";
 import "./home.css";
 
 export const revalidate = 3600;
+// The homepage needs its own canonical: the layout's metadata has none, and sentientlogs.com / www. also serve it.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 type HomeView = {
   total: number; industries: number; onSale: { text: string; sub?: string }; afterpay: number; bnplN: number; bnplPct?: number; retMode?: number | null;
@@ -42,7 +45,7 @@ export default async function Home() {
   const pct = v.bnplPct ?? (v.total ? Math.round((100 * v.bnplN) / v.total) : 0);
   const nums = [
     [fmt(v.total), "stores tracked", "#0F172A"], [String(v.industries), "industries", "#0F172A"],
-    ...(v.totals ? [[fmt(v.totals.facts), "dated facts on record", "#FACC15"], [fmt(v.totals.changes), "changes noted", "#FACC15"], [fmt(v.totals.promotions), "promotions logged", "#FACC15"]] : []),
+    ...(v.totals ? [[fmt(v.totals.facts), "dated facts on record", "#FACC15"], [fmt(v.totals.changes), "confirmed changes", "#FACC15"], [fmt(v.totals.promotions), "promotions logged", "#FACC15"]] : []),
   ];
   const rows: NormalRow[] = INDUSTRIES.filter((i) => iv?.ind?.[i.slug]).map((i) => {
     const g = iv!.ind[i.slug];
@@ -85,7 +88,7 @@ export default async function Home() {
             ))}
           </div>
           <div style={{ display: "flex", justifyContent: "center", paddingBottom: 28 }}>
-            <Share anchor="snapshot" label="Share this snapshot" text={`${month} snapshot: SentientLogs tracks ${fmt(v.total)} Australian online stores across ${v.industries} industries${v.totals ? `, with ${fmt(v.totals.facts)} dated facts and ${fmt(v.totals.changes)} changes noted` : ""}.`} />
+            <Share anchor="snapshot" label="Share this snapshot" text={`${month} snapshot: SentientLogs tracks ${fmt(v.total)} Australian online stores across ${v.industries} industries${v.totals ? `, with ${fmt(v.totals.facts)} dated facts and ${fmt(v.totals.changes)} confirmed changes` : ""}.`} />
           </div>
         </section>
 

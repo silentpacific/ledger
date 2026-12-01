@@ -24,7 +24,7 @@ export default function Scene({ f }: { f: SceneFacts }) {
           <div className="s-intro" style={{ position: "absolute", left: 96, top: 150, width: 600, zIndex: 2 }}>
             <p className="h-eye">Your eye in the sky</p>
             <h1 className="s-h1" style={{ margin: 0, fontSize: 40, lineHeight: 1.1, letterSpacing: "-1.3px", fontWeight: 800 }}>
-              <span style={{ display: "block", whiteSpace: "nowrap" }}>Australian eCommerce Intelligence.</span>
+              <span style={{ display: "block", whiteSpace: "nowrap" }}>Australian eCommerce Intelligence.</span>{" "}
               <span style={{ display: "block", whiteSpace: "nowrap" }}>At your fingertips</span></h1>
             <p style={{ margin: "22px 0 30px", fontSize: 19, lineHeight: 1.5, color: "#475569", maxWidth: 520 }}>
               Returns, shipping, payments, promotions and tech for {f.total} online stores, quoted from each store's own pages and checked every week.</p>

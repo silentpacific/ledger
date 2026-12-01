@@ -14,17 +14,18 @@ async function notFeaturedTable(): Promise<string[]> {
   return ((await res.json()) as { domain: string }[]).map((r) => r.domain);
 }
 
-/** Row counts for the homepage's numbers strip (facts on record, changes caught, promotions logged). */
+/** The homepage's numbers strip, read from site_counters (db/016: real counts refreshed daily by pg_cron, stores on
+ *  the site only). Live exact counts timed out on the big tables and showed 0, so they're never counted here. If the
+ *  table can't be read or a counter is missing, the strip is left out rather than showing a made-up or zero number. */
 async function totals(): Promise<Record<string, number> | undefined> {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
   if (!url || !key) return undefined;
-  const count = async (table: string, filter = "") => {
-    const res = await fetch(`${url}/rest/v1/${table}?select=id${filter}`, { method: "HEAD", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "count=exact", Range: "0-0" } });
-    const n = Number((res.headers.get("content-range") || "").split("/")[1]);
-    return Number.isFinite(n) ? n : 0;
-  };
   try {
-    const [facts, changes, promotions] = await Promise.all([count("observations", "&status=eq.observed"), count("change_events"), count("promotions")]);
+    const res = await fetch(`${url}/rest/v1/site_counters?select=key,value`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    if (!res.ok) throw new Error(`site_counters: ${res.status} ${await res.text()}`);
+    const c = Object.fromEntries(((await res.json()) as { key: string; value: number }[]).map((r) => [r.key, Number(r.value)]));
+    const facts = c.facts_on_record, changes = c.changes_confirmed, promotions = c.promotions_logged;
+    if (![facts, changes, promotions].every((n) => Number.isFinite(n) && n > 0)) throw new Error("site_counters incomplete");
     return { facts, changes, promotions };
   } catch (e) { console.warn("totals skipped:", e); return undefined; }
 }
