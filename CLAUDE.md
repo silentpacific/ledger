@@ -158,6 +158,20 @@ Email: forms@sentientlogs.com sends via Resend; hello@sentientlogs.com forwards 
 Database API returns at most 1,000 rows per request: anything that lists stores must page (ledger_scanner/db.get_all,
 db.domains_due, build-views.ts allSites/inChunks). Before 30 Nov several readers didn't, see Status 30 Nov.
 
+## 1 Dec 2026 (branch seo-fixes-counters; Rahul approved the database changes)
+- db/015 current_facts: d.domain added to DISTINCT ON so a filter on domain OR domain_id uses the index (scanner's
+  per-store read 9.1 s -> 13 ms; it was hitting the 8 s limit = the 57014 ingest/scan errors). Same rows (checked 160,288, 0 diff).
+- db/016 site_counters + refresh_site_counters(), pg_cron 'refresh-site-counters' daily 19:15 UTC. Homepage strip
+  (build-views.ts totals()) reads it; if missing it leaves the strip out (never 0 or made-up). Stores on the site only.
+  "changes" = confirmed changes on the What-changed fact keys (was every change_events row incl. product counts: 9,521 vs 102).
+  Homepage label now "confirmed changes". Other keys: stores_on_site, products_tracked, price_points.
+- db/017 promo_rows_cache, refreshed hourly by pg_cron 'refresh-promo-rows-cache' (:07); web_promo_rows reads it,
+  web_promo_rows_live has the original logic (service role). Calendar ~250 ms -> ~90 ms per request.
+- Gap-filling scans: workflow inputs fill_gaps (FILL_GAPS=1: Sonnet picks pages when SOME core facts are missing, not only
+  when none) and escalation_budget (ESCALATION_RUN_BUDGET_USD for the run). Pilot run 46646175131 on 45 stores.
+- Homepage: own canonical ("/"), space between the two H1 lines (text read as "Intelligence.At").
+- Search Console and Bing Webmaster Tools verified by Rahul (1 Dec).
+
 ## Missing facts (agreed 27 Nov 2026)
 - Views fact_gaps, fact_gaps_summary, fact_coverage (db/009). After each scan: `select * from fact_gaps_summary;`
   and `select * from fact_coverage;` show which stores miss which key facts and why. Report these with scan results.
