@@ -1,0 +1,12 @@
+"# SentientLogs, Black Friday 2026 in Australian online stores. Offers seen 26-30 Nov 2026, prices 27-30 Nov 2026. Free to use with credit and a link: https://au.sentientlogs.com/reports/black-friday-2026"
+industry,stores_tracked,stores_with_an_offer,pct_called_it_black_friday,typical_headline_discount_pct,pct_of_discounters_advertising_50_plus,typical_cut_on_discounted_best_sellers_pct,pct_of_watched_best_sellers_marked_down,pct_offering_free_shipping,pct_gift_with_purchase,pct_sitewide
+Consumer electronics,109,95,37,50,63,23,38,61,11,5
+Sports & outdoors,185,152,36,43,47,24,36,60,7,9
+Homewares & furniture,341,298,39,40,43,32,46,52,9,16
+Fashion & apparel,461,416,37,35,40,34.5,35,70,10,19
+Health & personal care,172,157,31,30,28,25,38,76,22,18
+Beauty & skincare,262,246,32,30,27,25.5,38,82,27,18
+Baby & kids,234,210,34,30,37,27,37,66,13,10
+Pet care,129,109,29,30,27,30,28,64,10,10
+Jewellery,181,142,31,27.5,33,29,23,82,18,13
+All industries,2074,1825,35,30,38,30,36,68,14,15

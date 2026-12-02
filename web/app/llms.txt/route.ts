@@ -41,6 +41,7 @@ ${ind.join("\n")}
 ## Industry benchmarks
 ${INDUSTRIES.map((i) => `- [${i.name}](${u(`/industries/${i.slug}`)}): free-shipping minimums, returns windows, delivery fees, payments, promotions and platforms for this industry's stores`).join("\n")}
 - [All industries side by side](${u("/industries")}): one scorecard comparing all nine industries
+- [Black Friday 2026 report](${u("/reports/black-friday-2026")}): what 2,074 Australian online stores advertised vs what their prices did, by industry, with Cyber Monday (frozen 2 Dec 2026; CC BY 4.0 data)
 - [Benchmarks](${u("/benchmarks")}): what's normal for shipping, returns and payments, with the full spread
 
 ## Insights

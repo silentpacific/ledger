@@ -1,0 +1,307 @@
+{
+ "all": {
+  "bf_pct": 35,
+  "stores": 2074,
+  "gwp_pct": 14,
+  "watched": 104129,
+  "industry": null,
+  "discounted": 37475,
+  "med_typ_md": 30,
+  "pct_50plus": 38,
+  "with_offer": 1825,
+  "pct_off_pct": 63,
+  "med_headline": 30,
+  "sitewide_pct": 15,
+  "free_ship_pct": 68,
+  "dollar_off_pct": 22,
+  "watched_discounted_pct": 36
+ },
+ "cyber": {
+  "fell": 473,
+  "rose": 1147,
+  "back_to_was": 638,
+  "fell_stores": 85,
+  "rose_stores": 102,
+  "stores_both": 691
+ },
+ "frozen": "2026-12-02",
+ "window": {
+  "offers": "2026-11-26/2026-11-30",
+  "prices": "2026-11-27/2026-11-30"
+ },
+ "deepest": [
+  {
+   "name": "Paddington Lane",
+   "all_md": 93,
+   "domain": "paddingtonlane.com.au",
+   "watched": 18,
+   "industry": "homewares",
+   "discounted": 18
+  },
+  {
+   "name": "Deep Ayurveda Australia",
+   "all_md": 88,
+   "domain": "deepayurveda.com.au",
+   "watched": 111,
+   "industry": "health",
+   "discounted": 107
+  },
+  {
+   "name": "MerciRugs",
+   "all_md": 88,
+   "domain": "mercirugs.com.au",
+   "watched": 28,
+   "industry": "homewares",
+   "discounted": 28
+  },
+  {
+   "name": "Lost Design Society Rugs",
+   "all_md": 87,
+   "domain": "lostdesignsociety.com.au",
+   "watched": 66,
+   "industry": "homewares",
+   "discounted": 66
+  },
+  {
+   "name": "Fab Habitat",
+   "all_md": 86,
+   "domain": "fabhabitat.com.au",
+   "watched": 76,
+   "industry": "homewares",
+   "discounted": 76
+  },
+  {
+   "name": "Kalitheo",
+   "all_md": 86,
+   "domain": "kalitheo.com.au",
+   "watched": 37,
+   "industry": "jewellery",
+   "discounted": 37
+  },
+  {
+   "name": "Jetsetproducts",
+   "all_md": 82,
+   "domain": "jetsetproducts.com.au",
+   "watched": 173,
+   "industry": "homewares",
+   "discounted": 173
+  },
+  {
+   "name": "Emotive Collection",
+   "all_md": 81,
+   "domain": "emotivecollection.com.au",
+   "watched": 74,
+   "industry": "homewares",
+   "discounted": 74
+  },
+  {
+   "name": "Shona Joy",
+   "all_md": 81,
+   "domain": "shonajoy.com.au",
+   "watched": 74,
+   "industry": "fashion",
+   "discounted": 74
+  },
+  {
+   "name": "Diamondrensu Australia",
+   "all_md": 80,
+   "domain": "diamondrensu.com.au",
+   "watched": 73,
+   "industry": "jewellery",
+   "discounted": 73
+  }
+ ],
+ "industries": [
+  {
+   "bf_pct": 37,
+   "stores": 109,
+   "gwp_pct": 11,
+   "watched": 4969,
+   "industry": "electronics",
+   "discounted": 1896,
+   "med_typ_md": 23,
+   "pct_50plus": 63,
+   "with_offer": 95,
+   "pct_off_pct": 54,
+   "med_headline": 50,
+   "sitewide_pct": 5,
+   "free_ship_pct": 61,
+   "dollar_off_pct": 37,
+   "watched_discounted_pct": 38
+  },
+  {
+   "bf_pct": 36,
+   "stores": 185,
+   "gwp_pct": 7,
+   "watched": 9014,
+   "industry": "sports-outdoors",
+   "discounted": 3282,
+   "med_typ_md": 24,
+   "pct_50plus": 47,
+   "with_offer": 152,
+   "pct_off_pct": 61,
+   "med_headline": 43,
+   "sitewide_pct": 9,
+   "free_ship_pct": 60,
+   "dollar_off_pct": 22,
+   "watched_discounted_pct": 36
+  },
+  {
+   "bf_pct": 39,
+   "stores": 341,
+   "gwp_pct": 9,
+   "watched": 16640,
+   "industry": "homewares",
+   "discounted": 7583,
+   "med_typ_md": 32,
+   "pct_50plus": 43,
+   "with_offer": 298,
+   "pct_off_pct": 62,
+   "med_headline": 40,
+   "sitewide_pct": 16,
+   "free_ship_pct": 52,
+   "dollar_off_pct": 22,
+   "watched_discounted_pct": 46
+  },
+  {
+   "bf_pct": 37,
+   "stores": 461,
+   "gwp_pct": 10,
+   "watched": 28744,
+   "industry": "fashion",
+   "discounted": 10043,
+   "med_typ_md": 34.5,
+   "pct_50plus": 40,
+   "with_offer": 416,
+   "pct_off_pct": 67,
+   "med_headline": 35,
+   "sitewide_pct": 19,
+   "free_ship_pct": 70,
+   "dollar_off_pct": 19,
+   "watched_discounted_pct": 35
+  },
+  {
+   "bf_pct": 31,
+   "stores": 172,
+   "gwp_pct": 22,
+   "watched": 5788,
+   "industry": "health",
+   "discounted": 2189,
+   "med_typ_md": 25,
+   "pct_50plus": 28,
+   "with_offer": 157,
+   "pct_off_pct": 62,
+   "med_headline": 30,
+   "sitewide_pct": 18,
+   "free_ship_pct": 76,
+   "dollar_off_pct": 18,
+   "watched_discounted_pct": 38
+  },
+  {
+   "bf_pct": 32,
+   "stores": 262,
+   "gwp_pct": 27,
+   "watched": 10619,
+   "industry": "beauty",
+   "discounted": 4088,
+   "med_typ_md": 25.5,
+   "pct_50plus": 27,
+   "with_offer": 246,
+   "pct_off_pct": 65,
+   "med_headline": 30,
+   "sitewide_pct": 18,
+   "free_ship_pct": 82,
+   "dollar_off_pct": 21,
+   "watched_discounted_pct": 38
+  },
+  {
+   "bf_pct": 34,
+   "stores": 234,
+   "gwp_pct": 13,
+   "watched": 11068,
+   "industry": "baby-kids",
+   "discounted": 4126,
+   "med_typ_md": 27,
+   "pct_50plus": 37,
+   "with_offer": 210,
+   "pct_off_pct": 61,
+   "med_headline": 30,
+   "sitewide_pct": 10,
+   "free_ship_pct": 66,
+   "dollar_off_pct": 26,
+   "watched_discounted_pct": 37
+  },
+  {
+   "bf_pct": 29,
+   "stores": 129,
+   "gwp_pct": 10,
+   "watched": 4885,
+   "industry": "pet",
+   "discounted": 1363,
+   "med_typ_md": 30,
+   "pct_50plus": 27,
+   "with_offer": 109,
+   "pct_off_pct": 61,
+   "med_headline": 30,
+   "sitewide_pct": 10,
+   "free_ship_pct": 64,
+   "dollar_off_pct": 22,
+   "watched_discounted_pct": 28
+  },
+  {
+   "bf_pct": 31,
+   "stores": 181,
+   "gwp_pct": 18,
+   "watched": 12402,
+   "industry": "jewellery",
+   "discounted": 2905,
+   "med_typ_md": 29,
+   "pct_50plus": 33,
+   "with_offer": 142,
+   "pct_off_pct": 65,
+   "med_headline": 27.5,
+   "sitewide_pct": 13,
+   "free_ship_pct": 82,
+   "dollar_off_pct": 18,
+   "watched_discounted_pct": 23
+  }
+ ],
+ "cyber_examples": [
+  {
+   "c_bf": 429,
+   "name": "Addicted To Audio",
+   "p_bf": 299,
+   "p_cm": 429,
+   "title": "HIFIMAN Sundara 2022 Magnetic Planar Headphones",
+   "domain": "addictedtoaudio.com.au",
+   "industry": "electronics"
+  },
+  {
+   "c_bf": 278,
+   "name": "Eos Bathware",
+   "p_bf": 139,
+   "p_cm": 278,
+   "title": "Mica Soft-Square Sink Mixer",
+   "domain": "eosbathware.com.au",
+   "industry": "homewares"
+  },
+  {
+   "c_bf": 339.99,
+   "name": "Currumbin Cycles",
+   "p_bf": 254.99,
+   "p_cm": 339.99,
+   "title": "Mongoose LilGoose 12\" Kids Bike (MY26)",
+   "domain": "currumbincycles.com.au",
+   "industry": "sports-outdoors"
+  },
+  {
+   "c_bf": 58.9,
+   "name": "Nordlife",
+   "p_bf": 29.45,
+   "p_cm": 58.9,
+   "title": "Liewood \u2013 Baby Comforter Agnete \u2013 Grey Rabbit",
+   "domain": "nordlife.com.au",
+   "industry": "baby-kids"
+  }
+ ]
+}
