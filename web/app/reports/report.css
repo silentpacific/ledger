@@ -50,7 +50,7 @@
 .rp-svgwrap svg { width: 100%; height: auto; display: block; overflow: visible; }
 .rp-grid { stroke: #EEF2F6; stroke-width: 1; }
 .rp-axis { font-size: 12px; fill: var(--mute2); }
-.rp-rowlabel { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.rp-rowlabel { font-size: 13px; font-weight: 700; fill: var(--ink); }
 .rp-row.dim .rp-rowlabel { fill: #CBD5E1; }
 .rp-med { stroke: var(--ink); stroke-width: 2; }
 .rp-medlabel { font-size: 12px; font-weight: 700; fill: var(--ink); }
@@ -78,7 +78,7 @@
 .rp-table thead th { font-size: 13px; color: var(--mute2); font-weight: 600; }
 .rp-table tbody th { font-weight: 700; }
 .rp-table tr.total th, .rp-table tr.total td { font-weight: 800; border-top: 2px solid var(--ink); }
-.rp-tactics td { min-width: 110px; } .rp-tactics tr.on { background: var(--yellow-soft); }
+.rp-tactics td { min-width: 110px; white-space: nowrap; } .rp-tactics tr.on { background: var(--yellow-soft); }
 .rp-cellbar { display: inline-block; width: 56px; height: 8px; background: #EEF2F6; border-radius: 4px; vertical-align: middle; margin-right: 8px; overflow: hidden; }
 .rp-cellbar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
 .rp-cellv { font-variant-numeric: tabular-nums; }
@@ -127,3 +127,5 @@ body:has(.rp-embed) .ft, body:has(.rp-embed) header { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .rp-dot, .rp-medg, .rp-path.anim, .rp-pt.end.anim, .rp-guess-scale span { transition: none !important; animation: none !important; }
 }
+@media (max-width: 640px) { .rp-dots { padding: 14px; } .rp-tip { min-width: 190px; font-size: 12px; } .rp-guess { padding: 20px; } .rp-guess-q { font-size: 20px !important; } }
+@media (max-width: 480px) { .rp-sale-grid { grid-template-columns: 1fr; } .rp-sale-card svg { max-width: 340px; } }

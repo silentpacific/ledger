@@ -11,8 +11,8 @@ import { BF, DOTS_URL, SHORT, type Dot } from "@/lib/reports/bf2026";
  * (approved 2 Dec 2026). Colour never carries identity: rows are labelled, highlights are amber + ring, and the same
  * numbers are in the table view and in the server-rendered table under the chart.
  */
-const W = 1000, LEFT = 170, RIGHT = 24, ROW = 58, TOP = 34;
-const X = (v: number) => LEFT + (Math.max(0, Math.min(100, v)) / 100) * (W - LEFT - RIGHT);
+const RIGHT = 24, ROW = 58, TOP = 34;
+const MOBILE_LABEL: Record<string, string> = { "sports-outdoors": "Sports", "baby-kids": "Baby & kids", electronics: "Electronics", homewares: "Homewares" };
 const jitter = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return ((Math.abs(h) % 1000) / 1000 - 0.5) * 30; };
 type Mode = "promised" | "prices";
 type Flag = "" | "s" | "g" | "b";
@@ -26,6 +26,15 @@ export default function PromiseDots() {
   const [flag, setFlag] = useState<Flag>("");
   const [q, setQ] = useState("");
   const [tip, setTip] = useState<{ d: Dot; x: number; y: number } | null>(null);
+  const [W, setW] = useState(1000);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(300, Math.round(e.contentRect.width))));
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
+  const narrow = W < 640, LEFT = narrow ? 92 : 170;
+  const X = (v: number) => LEFT + (Math.max(0, Math.min(100, v)) / 100) * (W - LEFT - RIGHT);
+  const label = (r: string) => (narrow ? MOBILE_LABEL[r] ?? SHORT[r] : SHORT[r]);
 
   // load the store dots only when the chart is near the screen
   useEffect(() => {
@@ -75,7 +84,7 @@ export default function PromiseDots() {
 
       <div className="rp-svgwrap" onPointerLeave={() => setTip(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Strip chart of ${dots ? dots.length.toLocaleString("en-AU") : "1,017"} stores by industry: ${mode === "promised" ? "advertised headline discount" : "typical cut on discounted best-sellers"}. The same figures are in the table below.`}>
-          {[0, 25, 50, 75, 100].map((t) => (
+          {(narrow ? [0, 50, 100] : [0, 25, 50, 75, 100]).map((t) => (
             <g key={t}>
               <line x1={X(t)} x2={X(t)} y1={TOP - 8} y2={H - 26} className="rp-grid" />
               <text x={X(t)} y={H - 8} textAnchor="middle" className="rp-axis">{t}%</text>
@@ -86,7 +95,7 @@ export default function PromiseDots() {
             const med = mode === "promised" ? s.med_headline : s.med_typ_md;
             return (
               <g key={r} className={dim ? "rp-row dim" : "rp-row"}>
-                <text x={0} y={y + 4} className="rp-rowlabel">{SHORT[r]}</text>
+                <text x={0} y={y + 4} className="rp-rowlabel">{label(r)}</text>
                 <g className="rp-medg" style={{ transform: `translateX(${X(med)}px)` }}>
                   <line x1={0} x2={0} y1={y - 22} y2={y + 22} className="rp-med" />
                   <text x={5} y={y - 14} className="rp-medlabel">{Number.isInteger(med) ? med : med.toFixed(1)}%</text>
